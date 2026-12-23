@@ -56,13 +56,13 @@ const CompanionForm = () => {
     setSubmitError(null)
 
     try {
-      await createCompanion({
+      const companion = await createCompanion({
         ...values,
         duration: Number(values.duration),
       })
 
       setSubmitted(true)
-      router.push("/companions")
+      router.push(`/companions/${companion.id}`)
       router.refresh()
     } catch (error) {
       setSubmitError(
@@ -89,7 +89,11 @@ const CompanionForm = () => {
             <FormItem className="space-y-2">
               <FormLabel className="text-sm font-medium">Companion name</FormLabel>
               <FormControl>
-                <Input placeholder="Enter the companion name" {...field} />
+                <Input
+                  placeholder="Enter the companion name"
+                  className="input h-10 rounded-md border border-black bg-white px-3 text-sm"
+                  {...field}
+                />
               </FormControl>
               <FormDescription className="text-sm text-muted-foreground">
                 This is the name your companion will use during lessons.
@@ -188,7 +192,13 @@ const CompanionForm = () => {
                 Estimated session duration in minutes
               </FormLabel>
               <FormControl>
-                <Input type="number" min={1} step={1} {...field} />
+                <Input
+                  type="number"
+                  min={1}
+                  step={1}
+                  className="input h-10 rounded-md border border-black bg-white px-3 text-sm"
+                  {...field}
+                />
               </FormControl>
               <FormMessage className="text-sm text-destructive" />
             </FormItem>

@@ -73,6 +73,7 @@ interface SavedMessage {
 
 interface CompanionComponentProps {
   companionId: string;
+  duration: number;
   subject: string;
   topic: string;
   name: string;

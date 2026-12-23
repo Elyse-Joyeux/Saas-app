@@ -4,6 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import CompanionCard from "@/components/CompanionCard";
 import { getSubjectColor } from "@/lib/utils";
 import { createSupabaseClient } from "@/lib/supabase";
+import { getBookmarkedCompanionIds } from "@/lib/actions/companion.actions";
 
 type Companion = {
   id: string;
@@ -24,7 +25,10 @@ async function CompanionLibrary() {
     );
   }
 
-  const supabase = createSupabaseClient();
+  const [supabase, bookmarkState] = await Promise.all([
+    createSupabaseClient(),
+    getBookmarkedCompanionIds(),
+  ]);
   const { data, error } = await supabase
     .from("companions")
     .select("id, name, subject, topic, duration")
@@ -39,6 +43,7 @@ async function CompanionLibrary() {
   }
 
   const companions = (data ?? []) as Companion[];
+  const bookmarkedIds = new Set(bookmarkState.ids);
 
   if (companions.length === 0) {
     return (
@@ -49,15 +54,24 @@ async function CompanionLibrary() {
   }
 
   return (
+    <>
     <section className="companions-grid" aria-label="Saved companions">
       {companions.map((companion) => (
         <CompanionCard
           key={companion.id}
           {...companion}
           color={getSubjectColor(companion.subject) ?? "#E5D0FF"}
+          bookmarked={bookmarkedIds.has(companion.id)}
+          bookmarksAvailable={!bookmarkState.tableUnavailable}
         />
       ))}
     </section>
+    {bookmarkState.tableUnavailable && (
+      <p className="mt-4 text-sm text-muted-foreground" role="status">
+        Bookmarks are unavailable until the Supabase bookmarks table is created.
+      </p>
+    )}
+    </>
   );
 }
 
