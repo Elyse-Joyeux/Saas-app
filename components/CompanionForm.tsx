@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
@@ -16,6 +17,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { createCompanion } from "@/lib/actions/companion.actions";
 
 const formSchema = z.object({
   name: z.string().trim().min(1, "Companion name is required."),
@@ -35,6 +37,8 @@ const selectClassName =
 
 const CompanionForm = () => {
   const [submitted, setSubmitted] = React.useState(false)
+  const [submitError, setSubmitError] = React.useState<string | null>(null)
+  const router = useRouter()
   const form = useForm<CompanionFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -47,15 +51,34 @@ const CompanionForm = () => {
     },
   })
 
-  const onSubmit = () => {
-    setSubmitted(true)
+  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    setSubmitted(false)
+    setSubmitError(null)
+
+    try {
+      await createCompanion({
+        ...values,
+        duration: Number(values.duration),
+      })
+
+      setSubmitted(true)
+      router.push("/companions")
+      router.refresh()
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error ? error.message : "Could not save your companion.",
+      )
+    }
   }
 
   return (
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        onChange={() => setSubmitted(false)}
+        onChange={() => {
+          setSubmitted(false)
+          setSubmitError(null)
+        }}
         className="space-y-6"
         noValidate
       >
@@ -173,9 +196,10 @@ const CompanionForm = () => {
         />
 
         {submitted && (
-          <p role="status" className="text-sm text-muted-foreground">
-            The form is valid. Companion saving is not connected yet.
-          </p>
+          <p role="status" className="text-sm text-muted-foreground">Companion saved.</p>
+        )}
+        {submitError && (
+          <p role="alert" className="text-sm text-destructive">{submitError}</p>
         )}
         <Button type="submit" className="w-full cursor-pointer" disabled={form.formState.isSubmitting}>
           Build Your Companion
