@@ -1,4 +1,5 @@
 import { ClerkProvider } from "@clerk/nextjs";
+import { Analytics } from "@vercel/analytics/next";
 import { dark, shadcn } from "@clerk/themes";
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Geist } from "next/font/google";
@@ -49,6 +50,7 @@ export default function RootLayout({
         >
           {children}
         </ClerkProvider>
+        <Analytics />
       </body>
     </html>
   );
