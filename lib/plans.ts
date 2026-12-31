@@ -1,6 +1,3 @@
-import "server-only";
-import { cacheLife } from "next/cache";
-import { createClerkClient } from "@clerk/nextjs/server";
 
 export type PlanFeature = { slug: string; name: string };
 
@@ -15,8 +12,9 @@ export type Plan = {
   features: PlanFeature[];
 };
 
-// Used when Clerk cannot be reached. Mirrors the plans configured in Clerk Billing.
-const fallbackPlans: Plan[] = [
+// Mentoro's plans. Paid plans are sold through Polar: each one has a monthly and
+// a yearly Polar product (IDs in POLAR_PRODUCT_* env vars, see lib/billing.ts).
+export const plans: Plan[] = [
   {
     slug: "basic",
     name: "Basic plan",
@@ -41,7 +39,7 @@ const fallbackPlans: Plan[] = [
     currencySymbol: "$",
     isDefault: false,
     features: [
-      { slug: "everything", name: "Everything in Free" },
+      { slug: "everything", name: "Everything in Basic" },
       { slug: "unlimited_conversations", name: "Unlimited Conversations" },
       { slug: "10_active_companions", name: "10 Active Companions" },
       { slug: "monthly_progress_report", name: "Monthly Progress Report" },
@@ -68,38 +66,12 @@ const fallbackPlans: Plan[] = [
   },
 ];
 
-const order = ["basic", "core", "pro"];
+export type PlanSlug = "basic" | "core" | "pro";
 
-// Plans come straight from Clerk Billing so the marketing pages always match checkout.
 export async function getPlans(): Promise<Plan[]> {
-  "use cache";
-  cacheLife("hours");
-  try {
-    // A plain backend client: clerkClient() reads request headers, which a cached
-    // function can't do.
-    const secretKey = process.env.CLERK_SECRET_KEY;
-    if (!secretKey) return fallbackPlans;
-    const client = createClerkClient({ secretKey });
-    const { data } = await client.billing.getPlanList({ payerType: "user" });
-    const plans = data
-      .filter((plan) => plan.publiclyVisible)
-      .map((plan) => ({
-        slug: plan.slug,
-        name: plan.name,
-        description: plan.description ?? "",
-        monthly: (plan.fee?.amount ?? 0) / 100,
-        annualMonthly: (plan.annualMonthlyFee?.amount ?? plan.fee?.amount ?? 0) / 100,
-        currencySymbol: plan.fee?.currencySymbol ?? "$",
-        isDefault: plan.isDefault,
-        features: plan.features.map((feature) => ({ slug: feature.slug, name: feature.name })),
-      }))
-      .sort((a, b) => {
-        const ai = order.indexOf(a.slug);
-        const bi = order.indexOf(b.slug);
-        return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi) || a.monthly - b.monthly;
-      });
-    return plans.length ? plans : fallbackPlans;
-  } catch {
-    return fallbackPlans;
-  }
+  return plans;
+}
+
+export function getPlan(slug: string) {
+  return plans.find((p) => p.slug === slug) ?? null;
 }

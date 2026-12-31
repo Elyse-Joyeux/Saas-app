@@ -1,7 +1,6 @@
 "use server";
 
 import { headers } from "next/headers";
-import { currentUser } from "@clerk/nextjs/server";
 import { z } from "zod";
 import { sendContactMessage } from "@/lib/email";
 import { getEntitlements } from "@/lib/entitlements";
@@ -37,13 +36,13 @@ export async function submitContact(_prev: ContactState, formData: FormData): Pr
   if (recent.length >= 5) return { ok: false, message: "Too many messages. Please try again in an hour." };
   hits.set(ip, [...recent, now]);
 
-  const [ent, user] = await Promise.all([getEntitlements(), currentUser().catch(() => null)]);
+  const ent = await getEntitlements();
   try {
     const result = await sendContactMessage({
       ...parsed.data,
       priority: ent.prioritySupport,
       plan: ent.plan,
-      userId: user?.id ?? null,
+      userId: ent.userId,
     });
     if (!result.sent) {
       return { ok: false, message: "Messages can't be sent right now. Please email us directly." };

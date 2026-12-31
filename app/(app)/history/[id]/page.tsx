@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Clock, MessageSquare, Repeat } from "lucide-react";
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth";
 import { getLesson } from "@/lib/actions/lesson.actions";
 import { formatDate, formatDuration } from "@/lib/format";
 import DeleteLessonButton from "@/components/DeleteLessonButton";

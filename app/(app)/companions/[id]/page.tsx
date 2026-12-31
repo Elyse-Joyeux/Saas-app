@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { currentUser } from "@clerk/nextjs/server";
+import { getUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -15,8 +15,8 @@ type CompanionSessionProps = {
 
 async function CompanionSession({ params }: CompanionSessionProps) {
   const { id } = await params;
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await getUser();
+  if (!user) redirect(`/sign-in?redirect_url=/companions/${id}`);
 
   const companion = await getCompanion(id);
   if (!companion?.name) redirect("/companions");

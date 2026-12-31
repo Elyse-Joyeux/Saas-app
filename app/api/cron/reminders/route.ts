@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { clerkClient } from "@clerk/nextjs/server";
+import { getBillingFresh } from "@/lib/billing";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { isEmailConfigured, sendLearningReminder } from "@/lib/email";
 
@@ -53,19 +53,15 @@ export async function GET(request: NextRequest) {
     return true;
   });
 
-  const clerk = await clerkClient();
   let sent = 0;
   let skipped = 0;
   const failures: string[] = [];
 
   for (const p of due) {
     try {
-      // Reminders are a Pro feature: confirm the plan with Clerk Billing.
-      const subscription = await clerk.billing.getUserBillingSubscription(p.user_id).catch(() => null);
-      const eligible = subscription?.subscriptionItems.some(
-        (item) => item.status === "active" && (item.plan?.slug === "pro" || item.plan?.features?.some((f) => f.slug === "daily_learning_reminders")),
-      );
-      if (!eligible) { skipped++; continue; }
+      // Reminders are a Pro feature: confirm the plan with Polar.
+      const billing = await getBillingFresh(p.user_id);
+      if (billing.plan !== "pro") { skipped++; continue; }
 
       const { data: lessons } = await supabase
         .from("session_history")
@@ -85,11 +81,13 @@ export async function GET(request: NextRequest) {
       const weekAgo = now.getTime() - 7 * DAY;
       const weeklyDone = (lessons ?? []).filter((l) => new Date(l.created_at).getTime() >= weekAgo).length;
 
-      const user = await clerk.users.getUser(p.user_id);
-      const email = user.primaryEmailAddress?.emailAddress;
-      if (!email) { skipped++; continue; }
+      const { data: account } = await supabase.auth.admin.getUserById(p.user_id);
+      const email = account.user?.email;
+      if (!email || !account.user?.email_confirmed_at) { skipped++; continue; }
+      const meta = (account.user.user_metadata ?? {}) as Record<string, unknown>;
+      const firstName = typeof meta.first_name === "string" ? meta.first_name : typeof meta.full_name === "string" ? meta.full_name.split(" ")[0] : null;
 
-      await sendLearningReminder({ to: email, name: user.firstName, streak, weeklyDone, weeklyGoal: p.weekly_goal });
+      await sendLearningReminder({ to: email, name: firstName, streak, weeklyDone, weeklyGoal: p.weekly_goal });
       await supabase.from("user_preferences").update({ last_reminder_at: now.toISOString() }).eq("user_id", p.user_id);
       sent++;
     } catch (err) {

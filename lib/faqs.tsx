@@ -6,7 +6,7 @@ export const billingFaqs: Faq[] = [
   { q: "How does yearly billing work?", a: "You pay for 12 months up front at a lower monthly price. You can switch between monthly and yearly from Settings → Billing." },
   { q: "Can I cancel anytime?", a: "Yes. Cancel from Settings → Billing. You keep your plan until the end of the period you paid for, then move to Basic." },
   { q: "What happens to my companions if I downgrade?", a: "Nothing is deleted. You keep every companion and lesson. On Basic you can create new companions while you have fewer than 3." },
-  { q: "Which payment methods are accepted?", a: "Major credit and debit cards, processed securely by Stripe through Clerk Billing. Mentoro never sees your card number." },
+  { q: "Which payment methods are accepted?", a: "Major credit and debit cards, processed securely by Polar, our payment partner. Polar issues your invoices and handles sales tax. Mentoro never sees your card number." },
 ];
 
 export const helpFaqs: Faq[] = [
@@ -15,6 +15,6 @@ export const helpFaqs: Faq[] = [
   { q: "Where can I find past lessons?", a: <>Open <Link href="/history" className="text-cyan-300 underline">Lesson history</Link>. Each lesson has a recap; transcripts are kept for 3 lessons on Basic and for every lesson on Core and Pro.</> },
   { q: "How do I edit or delete a companion?", a: "Open a companion you created. The Edit and Delete buttons are next to its lesson length." },
   { q: "How do daily reminders work?", a: <>On Pro, turn on reminders in <Link href="/settings" className="text-cyan-300 underline">Settings</Link>. You&apos;ll get one email on days you haven&apos;t had a lesson yet.</> },
-  { q: "How do I change my email or password, or delete my account?", a: <>Go to <Link href="/settings/account" className="text-cyan-300 underline">Settings → Account &amp; security</Link>. Deleting your account removes your profile; contact us if you also want your lesson data erased.</> },
+  { q: "How do I change my email or password, or delete my account?", a: <>Go to <Link href="/settings/account" className="text-cyan-300 underline">Settings → Account &amp; security</Link>. Deleting your account there also erases your companions, lessons and settings.</> },
   { q: "Is my data private?", a: <>Yes. Your lessons are visible only to you. Read the <Link href="/privacy" className="text-cyan-300 underline">privacy policy</Link> for details.</> },
 ];

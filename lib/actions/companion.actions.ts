@@ -1,6 +1,7 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth";
+import { BASIC_MONTHLY_CONVERSATIONS, getEntitlements } from "@/lib/entitlements";
 import { revalidatePath } from "next/cache";
 import { createSupabaseClient } from "@/lib/supabase";
 
@@ -216,35 +217,20 @@ export async function newCompanionPermissions() {
 }
 
 export async function getCompanionPermissionStatus() {
-  const { userId, has } = await auth();
-  if (!userId) {
+  const ent = await getEntitlements();
+  if (!ent.userId) {
     return { allowed: false, limit: 0, count: 0, reason: "sign-in" as const };
   }
-
-  const unlimited =
-    has({ plan: "pro" }) ||
-    has({ feature: "unlimited_companions" }) ||
-    has({ feature: "everything_in_core" });
-  const limit = unlimited
-    ? null
-    : has({ plan: "core" }) || has({ feature: "10_active_companions" })
-      ? 10
-      : has({ plan: "basic" }) || has({ feature: "3_active_companions" })
-        ? 3
-        : 0;
-
+  const limit = ent.companionLimit;
   if (limit === null) {
     return { allowed: true, limit: null, count: 0, reason: null };
-  }
-  if (limit === 0) {
-    return { allowed: false, limit: 0, count: 0, reason: "subscription" as const };
   }
 
   const supabase = await createSupabaseClient();
   const { count, error } = await supabase
     .from("companions")
     .select("id", { count: "exact", head: true })
-    .eq("author", userId);
+    .eq("author", ent.userId);
 
   if (error) throw new Error(error.message);
   const companionCount = count ?? 0;
@@ -258,59 +244,36 @@ export async function getCompanionPermissionStatus() {
 }
 
 export async function getConversationPermissionStatus() {
-  const { userId, has } = await auth();
-  if (!userId) {
+  const ent = await getEntitlements();
+  if (!ent.userId) {
     return { allowed: false, limit: 0, count: 0, remaining: 0, reason: "sign-in" as const };
   }
-
-  const unlimited =
-    has({ plan: "core" }) ||
-    has({ plan: "pro" }) ||
-    has({ feature: "unlimited_conversations" }) ||
-    has({ feature: "everything_in_core" });
-  if (unlimited) {
+  if (ent.unlimitedConversations) {
     return { allowed: true, limit: null, count: 0, remaining: null, reason: null };
   }
 
-  const hasBasicAllowance =
-    has({ plan: "basic" }) || has({ feature: "20_conversations_month" });
-  if (!hasBasicAllowance) {
-    return {
-      allowed: false,
-      limit: 0,
-      count: 0,
-      remaining: 0,
-      reason: "subscription" as const,
-    };
-  }
-
+  const limit = BASIC_MONTHLY_CONVERSATIONS;
   const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
   const supabase = await createSupabaseClient();
   const { count, error } = await supabase
     .from("session_history")
     .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
+    .eq("user_id", ent.userId)
     .gte("created_at", monthStart);
 
   if (error) {
     if (error.code === "PGRST205") {
-      return {
-        allowed: false,
-        limit: 20,
-        count: 0,
-        remaining: 0,
-        reason: "history-unavailable" as const,
-      };
+      return { allowed: false, limit, count: 0, remaining: 0, reason: "history-unavailable" as const };
     }
     throw new Error(error.message);
   }
 
   const conversationCount = count ?? 0;
-  const remaining = Math.max(0, 20 - conversationCount);
+  const remaining = Math.max(0, limit - conversationCount);
   return {
     allowed: remaining > 0,
-    limit: 20,
+    limit,
     count: conversationCount,
     remaining,
     reason: remaining > 0 ? null : ("limit" as const),

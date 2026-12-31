@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import SiteFooter from "@/components/marketing/SiteFooter";
 import Link from "next/link";
 import { Suspense } from "react";
-import { currentUser } from "@clerk/nextjs/server";
+import { getUser } from "@/lib/auth";
 import { Mail } from "lucide-react";
 import ContactForm from "@/components/ContactForm";
 
 export const metadata: Metadata = { title: "Contact", description: "Get in touch with the Mentoro team." };
 
 async function PrefilledForm() {
-  const user = await currentUser().catch(() => null);
-  const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
-  return <ContactForm defaultName={name} defaultEmail={user?.primaryEmailAddress?.emailAddress ?? ""} />;
+  const user = await getUser();
+  const name = user?.fullName ?? "";
+  return <ContactForm defaultName={name} defaultEmail={user?.email ?? ""} />;
 }
 
 export default function ContactPage() {

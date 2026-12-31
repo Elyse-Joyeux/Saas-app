@@ -88,11 +88,41 @@ Gmail allows about 500 emails a day. If the waitlist grows past that, switch the
 
 If email is not configured, signups still save; the admin page shows "email not configured".
 
-## 6. Clerk
+## 6. Sign-in (Supabase Auth) and payments (Polar)
 
-1. In the Clerk dashboard, add your production domain and switch to production keys before launch.
-2. Optional but recommended before launch: **User & Authentication → Restrictions → Sign-up mode → Restricted**, so nobody can create an account through Google on `/sign-in` while you are on the waitlist. Turn it back to Public on launch day.
-3. Make sure the admin emails in `ADMIN_EMAILS` are verified on their Clerk accounts.
+Mentoro uses **Supabase Auth** for accounts and **Polar** for payments. Both are free to start, work on a `*.vercel.app` address, and Polar pays out to Rwanda.
+
+### Supabase Auth
+
+1. **Authentication → URL Configuration**
+   - Site URL: `https://mentoro-three.vercel.app` (your live address)
+   - Redirect URLs: add `https://mentoro-three.vercel.app/**` and `http://localhost:3000/**`
+2. **Authentication → Sign In / Providers → Email**: keep it on, with "Confirm email" on.
+3. **Authentication → Emails → SMTP Settings**: turn on custom SMTP with the same Gmail details as below (host `smtp.gmail.com`, port 465, your Gmail address, the app password, sender name Mentoro). Supabase's built-in mailer only sends to your own team's addresses and only a few per hour, so sign-up emails need this.
+4. **Google sign-in (optional)**: in Google Cloud Console → APIs & Services → Credentials, create an *OAuth client ID* of type *Web application*. Add the redirect URI that Supabase shows under Authentication → Providers → Google (it ends in `/auth/v1/callback`). Paste the Client ID and Secret into Supabase and enable Google. Then set `NEXT_PUBLIC_AUTH_GOOGLE=true` in Vercel.
+5. **Waitlist period**: /sign-up stays open so admins can create their accounts; everyone else is still sent to the waitlist after signing in. To block new accounts completely, turn off "Allow new users to sign up" under Authentication → Sign In / Providers once your admins have signed up, and turn it back on at launch.
+6. Admins in `ADMIN_EMAILS` must sign up and confirm their email.
+
+If you used Clerk before: remove Clerk from Supabase → Authentication → Third-party auth, and delete the `CLERK_*` and `NEXT_PUBLIC_CLERK_*` variables in Vercel. Old Clerk test accounts don't carry over.
+
+### Polar
+
+Test everything in the **sandbox** first (<https://sandbox.polar.sh>, separate account and keys), then repeat in production (<https://polar.sh>).
+
+1. Create an organization. In production, finish the account review and connect payouts (Stripe Connect Express supports Rwanda).
+2. **Products**: create four recurring products:
+   - Core Learner, monthly, $40
+   - Core Learner, yearly, $336 ($28 × 12)
+   - Pro Companion, monthly, $68
+   - Pro Companion, yearly, $672 ($56 × 12)
+
+   Copy each product ID into `POLAR_PRODUCT_CORE_MONTHLY`, `POLAR_PRODUCT_CORE_YEARLY`, `POLAR_PRODUCT_PRO_MONTHLY` and `POLAR_PRODUCT_PRO_YEARLY`. Basic is free and has no product.
+3. **Settings → Developers**: create an access token and put it in `POLAR_ACCESS_TOKEN` (Vercel type: Secret).
+4. **Settings → Webhooks**: add the endpoint `https://mentoro-three.vercel.app/api/webhooks/polar`, format *Raw*, with all `subscription.*`, `order.*` and `customer.*` events. Copy the secret into `POLAR_WEBHOOK_SECRET` (Secret).
+5. **Settings → Customer portal**: allow customers to change plans and cancel, so upgrades from Core to Pro happen there.
+6. Set `POLAR_SERVER=sandbox` while testing (pay with card `4242 4242 4242 4242`, any future date, any CVC). Switch to `production` with the production token, product IDs and webhook secret when you go live.
+
+How it works: the plan buttons open Polar's checkout. Polar links the purchase to the learner's account ID. The app reads the learner's active subscription from Polar (cached a few minutes, and refreshed straight away by the webhook) and unlocks the plan's features. "Manage subscription" in Settings → Billing opens Polar's customer portal.
 
 ## 7. Vercel
 
@@ -100,7 +130,7 @@ If email is not configured, signups still save; the admin page shows "email not 
 2. In **Settings → Environment Variables**, add every key from `.env.example` for the **Production** environment (and Preview if you use it):
    - `NEXT_PUBLIC_APP_URL` = your domain, e.g. `https://mentoro.app`
    - `NEXT_PUBLIC_WAITLIST_MODE=true`, `NEXT_PUBLIC_LAUNCH_AT=...`, `ADMIN_EMAILS=you@example.com`
-   - Clerk, Supabase (including `SUPABASE_SERVICE_ROLE_KEY`), SMTP, Vapi and Sentry keys
+   - Supabase (including `SUPABASE_SERVICE_ROLE_KEY`), Polar, SMTP, Vapi and Sentry keys
 3. Deploy. Visit the site in a private window: you should land on `/waitlist`.
 4. Sign up with a test address, check the email arrives, then sign in at `/sign-in` with an admin account and open `/admin/waitlist`.
 5. Add your custom domain in **Settings → Domains**.
@@ -113,7 +143,7 @@ Run `supabase/migrations/20261231120000_app_features.sql` in the Supabase SQL ed
 - Policies so authors can edit and delete their own companions.
 - A `user_preferences` table (lesson defaults, weekly goal, daily reminder, time zone) with a policy so each learner manages only their own row.
 
-What each plan unlocks (checked with Clerk Billing features):
+What each plan unlocks (from the learner's active Polar subscription):
 
 | Feature | Basic | Core | Pro |
 |---|---|---|---|
@@ -127,11 +157,10 @@ What each plan unlocks (checked with Clerk Billing features):
 
 **Contact form.** Messages go to `SUPPORT_EMAIL` (or the first `ADMIN_EMAILS` address) over the same SMTP settings.
 
-**Clerk "Development mode" label.** It is hidden in the app (`unsafe_disableDevelopmentModeWarnings`). Development instances still have limits (100 users, Clerk branding on emails, test-mode billing). Before taking real payments, create a production instance in Clerk, which needs your own domain, then replace the `pk_test_`/`sk_test_` keys with the `pk_live_`/`sk_live_` ones and connect Stripe for live billing.
-
 ## 8. Launch day checklist
 
-- [ ] Clerk sign-up mode back to Public
+- [ ] Supabase "Allow new users to sign up" back on
+- [ ] `POLAR_SERVER=production` with production token, product IDs and webhook secret
 - [ ] `NEXT_PUBLIC_WAITLIST_MODE=false` and redeploy (or `WAITLIST_AUTO_OPEN=true` set in advance)
 - [ ] Export the list from `/admin/waitlist` and send the launch email
 - [ ] Mark invited people's `status` as `invited` in Supabase

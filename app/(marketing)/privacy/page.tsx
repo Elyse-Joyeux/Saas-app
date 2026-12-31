@@ -49,7 +49,7 @@ export default function PrivacyPage() {
           heading: "Service providers",
           body: (
             <p>
-              We use trusted providers to run Mentoro: Clerk (sign-in and billing), Supabase (database), Vapi and its AI
+              We use trusted providers to run Mentoro: Supabase (sign-in and database), Polar (payments, as merchant of record), Vapi and its AI
               and voice partners (lessons), Sentry (error monitoring), Vercel (hosting) and an email provider for waitlist
               emails. They process data only to provide their service to us.
             </p>

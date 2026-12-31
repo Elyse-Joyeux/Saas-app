@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth";
 import { Download, Mail, Search, UserMinus, Users, CalendarClock, TrendingUp } from "lucide-react";
 import { getAdminEmail } from "@/lib/admin";
 import { getWaitlistPage, getWaitlistStats } from "@/lib/waitlist-admin";

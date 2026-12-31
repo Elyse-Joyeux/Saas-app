@@ -50,7 +50,7 @@ async function getClientFingerprint() {
   const headerList = await headers();
   const ip =
     headerList.get("x-forwarded-for")?.split(",")[0]?.trim() || headerList.get("x-real-ip") || "unknown";
-  const salt = process.env.WAITLIST_IP_SALT || process.env.CLERK_SECRET_KEY || "mentoro";
+  const salt = process.env.WAITLIST_IP_SALT || process.env.SUPABASE_SERVICE_ROLE_KEY || "mentoro";
   return {
     ipHash: createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 32),
     userAgent: headerList.get("user-agent")?.slice(0, 300) ?? null,
