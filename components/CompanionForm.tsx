@@ -16,7 +16,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { createCompanion } from "@/lib/actions/companion.actions";
+import { createCompanion, updateCompanion } from "@/lib/actions/companion.actions";
 
 const formSchema = z.object({
   name: z.string().trim().min(1, "Companion name is required."),
@@ -26,7 +26,8 @@ const formSchema = z.object({
   style: z.string().min(1, "Choose a speaking style."),
   duration: z
     .string()
-    .regex(/^[1-9]\d*$/, "Enter a duration of at least 1 minute."),
+    .regex(/^[1-9]\d*$/, "Enter a duration of at least 1 minute.")
+    .refine((v) => Number(v) <= 120, "Keep lessons to 120 minutes or less."),
 })
 
 type CompanionFormValues = z.infer<typeof formSchema>
@@ -34,19 +35,26 @@ type CompanionFormValues = z.infer<typeof formSchema>
 const selectClassName =
   "input h-11 w-full rounded-[0.8rem] border border-white/10 bg-[#040a28] px-4 text-sm capitalize"
 
-const CompanionForm = () => {
+type CompanionFormProps = {
+  /** Existing companion to edit. Omit to build a new one. */
+  companion?: { id: string; name: string; subject: string; topic: string; voice: string; style: string; duration: number }
+  /** Defaults from the learner's settings. */
+  defaults?: { voice?: string; style?: string; duration?: number }
+}
+
+const CompanionForm = ({ companion, defaults }: CompanionFormProps = {}) => {
   const [submitted, setSubmitted] = React.useState(false)
   const [submitError, setSubmitError] = React.useState<string | null>(null)
   const router = useRouter()
   const form = useForm<CompanionFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      name: "",
-      subject: "",
-      topic: "",
-      voice: "",
-      style: "",
-      duration: "15",
+      name: companion?.name ?? "",
+      subject: companion?.subject ?? "",
+      topic: companion?.topic ?? "",
+      voice: companion?.voice ?? defaults?.voice ?? "",
+      style: companion?.style ?? defaults?.style ?? "",
+      duration: String(companion?.duration ?? defaults?.duration ?? 15),
     },
   })
 
@@ -55,13 +63,13 @@ const CompanionForm = () => {
     setSubmitError(null)
 
     try {
-      const companion = await createCompanion({
-        ...values,
-        duration: Number(values.duration),
-      })
+      const payload = { ...values, duration: Number(values.duration) }
+      const saved = companion
+        ? await updateCompanion(companion.id, payload)
+        : await createCompanion(payload)
 
       setSubmitted(true)
-      router.push(`/companions/${companion.id}`)
+      router.push(`/companions/${saved.id}`)
       router.refresh()
     } catch (error) {
       setSubmitError(
@@ -205,7 +213,9 @@ const CompanionForm = () => {
           <p role="alert" className="text-sm text-destructive">{submitError}</p>
         )}
         <Button type="submit" className="btn-primary h-12 w-full" disabled={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? "Building..." : "Build Companion"}
+          {form.formState.isSubmitting
+            ? companion ? "Saving..." : "Building..."
+            : companion ? "Save changes" : "Build Companion"}
         </Button>
       </form>
     </Form>

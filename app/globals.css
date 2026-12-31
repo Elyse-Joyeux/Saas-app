@@ -247,7 +247,7 @@ body {
   .plan-card-featured {
     border: 4px solid transparent;
     background:
-      linear-gradient(#0f1838, #0f1838) padding-box,
+      linear-gradient(#040a28, #040a28) padding-box,
       linear-gradient(160deg, #6b5bff, #2998ff 45%, #00e3fd) border-box;
   }
   .site-footer {

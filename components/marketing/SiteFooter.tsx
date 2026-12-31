@@ -2,10 +2,10 @@ import Brand from "@/components/Brand";
 import Link from "next/link";
 
 const links = [
-  { href: "/waitlist", label: "Waitlist" },
-  { href: "/sign-in", label: "Sign in" },
-  { href: "/sign-up", label: "Sign up" },
-  { href: "/subscription", label: "Plans" },
+  { href: "/companions", label: "Companions" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/help", label: "Help" },
+  { href: "/contact", label: "Contact" },
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
 ];
@@ -22,6 +22,7 @@ export default function SiteFooter({ variant = "site" }: { variant?: "site" | "w
           <nav className="flex flex-wrap items-center gap-4" aria-label="Footer">
             <Link href="/privacy" className="hover:text-white">Privacy</Link>
             <Link href="/terms" className="hover:text-white">Terms</Link>
+            <Link href="/help" className="hover:text-white">Help</Link>
             <span>&copy; Mentoro</span>
           </nav>
         ) : (

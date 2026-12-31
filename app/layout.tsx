@@ -33,6 +33,14 @@ export default function RootLayout({
         <ClerkProvider
           appearance={{
             theme: [shadcn, dark],
+            options: {
+              // Hides Clerk's "Development mode" label while the app uses a development
+              // instance. Switch to a production instance (needs your own domain) before launch.
+              unsafe_disableDevelopmentModeWarnings: true,
+              privacyPageUrl: "/privacy",
+              termsPageUrl: "/terms",
+              helpPageUrl: "/help",
+            },
             variables: {
               colorBackground: "#0f1838",
               colorPrimary: "#00e3fd",

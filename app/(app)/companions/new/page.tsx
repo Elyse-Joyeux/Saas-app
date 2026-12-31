@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import FeatureIconGrid from "@/components/marketing/FeatureIconGrid";
 import { getCompanionPermissionStatus } from "@/lib/actions/companion.actions";
+import { getPreferences } from "@/lib/actions/preferences.actions";
 
 const NewCompanionContent = async () => {
   const { userId } = await auth();
@@ -34,11 +35,15 @@ const NewCompanionContent = async () => {
     );
   }
 
+  const { prefs } = await getPreferences();
+
   return (
     <main className="items-center justify-center">
       <article className="surface-card mx-auto w-full max-w-xl p-6 sm:p-8">
         <h1 className="mb-6">Companion Builder</h1>
-        <CompanionForm />
+        <CompanionForm
+          defaults={{ voice: prefs.default_voice, style: prefs.default_style, duration: prefs.default_duration }}
+        />
       </article>
     </main>
   );

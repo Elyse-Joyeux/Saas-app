@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { LogOut } from "lucide-react";
+import { History, LineChart, LogOut, Settings } from "lucide-react";
 import { Show, SignInButton, SignOutButton, SignUpButton, UserButton } from "@clerk/nextjs";
 import Brand from "./Brand";
 import NavItems from "./NavItems";
@@ -33,7 +33,20 @@ const Navbar = () => {
           </Show>
           <Show when="signed-in">
             <div className="flex items-center gap-2">
-              <UserButton />
+              <Link
+                href="/settings"
+                className="hidden size-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-200 transition hover:bg-white/10 sm:flex"
+                aria-label="Settings"
+              >
+                <Settings className="size-4" />
+              </Link>
+              <UserButton>
+                <UserButton.MenuItems>
+                  <UserButton.Link label="Settings" labelIcon={<Settings className="size-4" />} href="/settings" />
+                  <UserButton.Link label="Lesson history" labelIcon={<History className="size-4" />} href="/history" />
+                  <UserButton.Link label="Progress" labelIcon={<LineChart className="size-4" />} href="/progress" />
+                </UserButton.MenuItems>
+              </UserButton>
               <SignOutButton>
                 <button
                   type="button"

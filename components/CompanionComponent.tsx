@@ -9,7 +9,8 @@ import Image from "next/image";
 import { Repeat } from "lucide-react";
 import {Lottie, type LottieHandle} from "lottie-react";
 import soundwaves from '@/constants/soundwaves.json'
-import {addToSessionHistory} from "@/lib/actions/companion.actions";
+import {saveLesson} from "@/lib/actions/lesson.actions";
+import Link from "next/link";
 import {getConversationPermissionStatus} from "@/lib/actions/companion.actions";
 
 const assistantId = process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID || "f844b2b0-edc2-4e54-9b3b-bbb62e4ce943";
@@ -33,6 +34,9 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
     );
     const [historyNotice, setHistoryNotice] = useState<string | null>(null);
     const [needsSubscription, setNeedsSubscription] = useState(false);
+    const [savedNotice, setSavedNotice] = useState<string | null>(null);
+    const messagesRef = useRef<SavedMessage[]>([]);
+    const startedAtRef = useRef<number | null>(null);
 
     const lottieRef = useRef<LottieHandle>(null);
     const vapiRef = useRef<Vapi | null>(null);
@@ -52,13 +56,32 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
         if (!vapi) return;
 
         vapiRef.current = vapi;
-        const onCallStart = () => setCallStatus(CallStatus.ACTIVE);
+        const onCallStart = () => {
+            messagesRef.current = [];
+            startedAtRef.current = Date.now();
+            setMessages([]);
+            setCallStatus(CallStatus.ACTIVE);
+        };
 
         const onCallEnd = () => {
             setCallStatus(CallStatus.FINISHED);
-            void addToSessionHistory(companionId)
+            const transcript = [...messagesRef.current].reverse().map((m) => ({
+                role: m.role === "assistant" ? "assistant" as const : "user" as const,
+                content: m.content,
+            }));
+            const durationSeconds = startedAtRef.current ? (Date.now() - startedAtRef.current) / 1000 : 0;
+            startedAtRef.current = null;
+            void saveLesson({ companionId, transcript, durationSeconds })
                 .then((result) => {
-                    if (!result.saved) {
+                    if (result.saved) {
+                        setSavedNotice(
+                            result.transcriptSaved
+                                ? "Lesson saved with its transcript."
+                                : result.transcriptCapped
+                                    ? "Lesson saved. Your Basic plan keeps 3 transcripts, so this one was not stored. Upgrade to keep them all."
+                                    : "Lesson saved to your history.",
+                        );
+                    } else {
                         setHistoryNotice("Lesson ended, but Supabase could not save it to My Journey because session_history is missing from the active project's schema cache.");
                     }
                 })
@@ -71,7 +94,8 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
         const onMessage = (message: Message) => {
             if(message.type === 'transcript' && message.transcriptType === 'final') {
                 const newMessage= { role: message.role, content: message.transcript}
-                setMessages((prev) => [newMessage, ...prev])
+                messagesRef.current = [newMessage, ...messagesRef.current]
+                setMessages(messagesRef.current)
             }
         }
 
@@ -117,6 +141,7 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
 
         setCallError(null);
         setHistoryNotice(null);
+        setSavedNotice(null);
         setNeedsSubscription(false);
         setCallStatus(CallStatus.CONNECTING)
 
@@ -227,6 +252,12 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
                         </a>
                     )}
                     {historyNotice && <p role="status" className="text-sm text-muted-foreground">{historyNotice}</p>}
+                    {savedNotice && (
+                        <p role="status" className="text-sm text-slate-300">
+                            {savedNotice}{" "}
+                            <Link href="/history" className="font-semibold text-cyan-300 underline">View lesson history</Link>
+                        </p>
+                    )}
                 </div>
             </section>
 

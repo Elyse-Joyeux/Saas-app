@@ -81,7 +81,7 @@ export async function getCompanion(id: string) {
   const supabase = await createSupabaseClient();
   const { data, error } = await supabase
     .from("companions")
-    .select("id, name, subject, topic, voice, style, duration")
+    .select("id, name, subject, topic, voice, style, duration, author")
     .eq("id", id)
     .maybeSingle();
 
@@ -398,4 +398,82 @@ export async function getBookmarkedCompanionIds() {
     ids: (data ?? []).map(({ companion_id }) => companion_id),
     tableUnavailable: false,
   };
+}
+
+const companionSchema = (input: CreateCompanion) => {
+  const name = String(input.name ?? "").trim().slice(0, 80);
+  const subject = String(input.subject ?? "").trim().slice(0, 40);
+  const topic = String(input.topic ?? "").trim().slice(0, 200);
+  const voice = input.voice === "male" ? "male" : "female";
+  const style = input.style === "formal" ? "formal" : "casual";
+  const duration = Math.round(Number(input.duration));
+  if (!name || !subject || !topic) throw new Error("Name, subject and topic are required.");
+  if (!Number.isFinite(duration) || duration < 1 || duration > 120) {
+    throw new Error("Duration must be between 1 and 120 minutes.");
+  }
+  return { name, subject, topic, voice, style, duration };
+};
+
+export async function getOwnCompanion(id: string) {
+  const { userId } = await auth();
+  if (!userId || !UUID_PATTERN.test(id)) return null;
+  const supabase = await createSupabaseClient();
+  const { data, error } = await supabase
+    .from("companions")
+    .select("id, name, subject, topic, voice, style, duration, author")
+    .eq("id", id)
+    .eq("author", userId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function updateCompanion(id: string, input: CreateCompanion) {
+  const { userId } = await auth();
+  if (!userId) throw new Error("Sign in to edit a companion.");
+  if (!UUID_PATTERN.test(id)) throw new Error("Invalid companion ID.");
+  const values = companionSchema(input);
+
+  const supabase = await createSupabaseClient();
+  const { data, error } = await supabase
+    .from("companions")
+    .update(values)
+    .eq("id", id)
+    .eq("author", userId)
+    .select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) {
+    throw new Error("Could not update this companion. You can only edit companions you created.");
+  }
+  revalidatePath("/companions");
+  revalidatePath(`/companions/${id}`);
+  revalidatePath("/my-journey");
+  return { id };
+}
+
+export async function deleteCompanion(id: string) {
+  const { userId } = await auth();
+  if (!userId) throw new Error("Sign in to delete a companion.");
+  if (!UUID_PATTERN.test(id)) throw new Error("Invalid companion ID.");
+
+  const supabase = await createSupabaseClient();
+  // Remove your own bookmarks of it first, so the delete is not blocked.
+  await supabase.from("bookmarks").delete().eq("companion_id", id).eq("user_id", userId);
+
+  const { data, error } = await supabase
+    .from("companions")
+    .delete()
+    .eq("id", id)
+    .eq("author", userId)
+    .select("id");
+  if (error?.code === "23503") {
+    throw new Error("This companion has lesson history or bookmarks from other learners, so it can't be deleted yet.");
+  }
+  if (error) throw new Error(error.message);
+  if (!data?.length) {
+    throw new Error("Could not delete this companion. You can only delete companions you created.");
+  }
+  revalidatePath("/companions");
+  revalidatePath("/my-journey");
+  return { ok: true as const };
 }
