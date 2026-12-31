@@ -111,3 +111,79 @@ export async function sendWaitlistConfirmation(details: WaitlistEmail) {
   });
   return { sent: true as const };
 }
+
+function shell(body: string, footer = "") {
+  return `<!doctype html>
+<html><body style="margin:0;background:#040b2c;font-family:Arial,Helvetica,sans-serif;color:#e2e8f0">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#0f1838;border:1px solid #1e2a55;border-radius:16px;padding:32px">
+        <tr><td>
+          <p style="margin:0 0 24px;font-size:20px;font-weight:bold;color:#ffffff">${siteName}</p>
+          ${body}
+        </td></tr>
+      </table>
+      ${footer ? `<p style="margin:16px 0 0;font-size:12px;color:#64748b">${footer}</p>` : ""}
+    </td></tr>
+  </table>
+</body></html>`;
+}
+
+const button = (href: string, label: string) =>
+  `<p style="margin:24px 0"><a href="${href}" style="display:inline-block;background:linear-gradient(90deg,#6b5bff,#00e3fd);color:#040b2c;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:12px">${label}</a></p>`;
+
+export async function sendLearningReminder(details: { to: string; name?: string | null; streak: number; weeklyDone: number; weeklyGoal: number }) {
+  const transport = getTransporter();
+  if (!transport) return { sent: false as const, reason: "not-configured" as const };
+  const from = process.env.EMAIL_FROM || `${siteName} <${process.env.SMTP_USER}>`;
+  const hello = details.name ? `Hi ${escapeHtml(details.name)},` : "Hi there,";
+  const streakLine = details.streak > 0
+    ? `You're on a ${details.streak}-day streak. One short lesson today keeps it going.`
+    : "A short lesson today is a great way to start a new streak.";
+  const goalLine = `This week: ${details.weeklyDone} of ${details.weeklyGoal} lessons.`;
+  const settingsUrl = `${siteUrl}/settings`;
+
+  await transport.sendMail({
+    from,
+    to: details.to,
+    replyTo: process.env.EMAIL_REPLY_TO || undefined,
+    subject: details.streak > 0 ? `Keep your ${details.streak}-day streak going` : `Time for today's lesson`,
+    text: `${details.name ? `Hi ${details.name},` : "Hi there,"}\n\n${streakLine}\n${goalLine}\n\nStart a lesson: ${siteUrl}/companions\n\nTurn off reminders: ${settingsUrl}`,
+    html: shell(
+      `<p style="margin:0 0 16px;font-size:16px">${hello}</p>
+       <p style="margin:0 0 8px;font-size:16px;line-height:1.5">${streakLine}</p>
+       <p style="margin:0;font-size:14px;color:#94a3b8">${goalLine}</p>
+       ${button(`${siteUrl}/companions`, "Start a lesson")}
+       <p style="margin:0;font-size:14px;color:#94a3b8">The ${siteName} team</p>`,
+      `You get this because daily reminders are on. <a href="${settingsUrl}" style="color:#94a3b8">Change in settings</a>`,
+    ),
+    headers: { "List-Unsubscribe": `<${settingsUrl}>` },
+  });
+  return { sent: true as const };
+}
+
+export async function sendContactMessage(details: { name: string; email: string; topic: string; message: string; priority: boolean; plan: string | null; userId: string | null }) {
+  const transport = getTransporter();
+  if (!transport) return { sent: false as const, reason: "not-configured" as const };
+  const to = process.env.SUPPORT_EMAIL || process.env.ADMIN_EMAILS?.split(",")[0]?.trim() || process.env.SMTP_USER;
+  if (!to) return { sent: false as const, reason: "not-configured" as const };
+  const from = process.env.EMAIL_FROM || `${siteName} <${process.env.SMTP_USER}>`;
+  const tag = details.priority ? "[PRIORITY] " : "";
+  const meta = `Plan: ${details.plan ?? "none"} · User: ${details.userId ?? "signed out"}`;
+
+  await transport.sendMail({
+    from,
+    to,
+    replyTo: `${details.name.replace(/[<>"]/g, "")} <${details.email}>`,
+    subject: `${tag}${siteName} contact: ${details.topic}`,
+    priority: details.priority ? "high" : "normal",
+    text: `From: ${details.name} <${details.email}>\n${meta}\nTopic: ${details.topic}\n\n${details.message}`,
+    html: shell(
+      `<p style="margin:0 0 8px;font-size:14px;color:#94a3b8">${details.priority ? '<strong style="color:#00e3fd">Priority support</strong> · ' : ""}${escapeHtml(meta)}</p>
+       <p style="margin:0 0 4px;font-size:16px"><strong>${escapeHtml(details.name)}</strong> &lt;${escapeHtml(details.email)}&gt;</p>
+       <p style="margin:0 0 16px;font-size:14px;color:#94a3b8">Topic: ${escapeHtml(details.topic)}</p>
+       <p style="margin:0;font-size:15px;line-height:1.6;white-space:pre-wrap">${escapeHtml(details.message)}</p>`,
+    ),
+  });
+  return { sent: true as const };
+}

@@ -1,8 +1,9 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Suspense } from "react";
 import { currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { CheckCircle2, GraduationCap } from "lucide-react";
+import { CheckCircle2, GraduationCap, History, LineChart, Settings } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -71,6 +72,22 @@ async function JourneyContent() {
       </section>
 
       <LearningStats sessions={history.sessions} now={new Date()} />
+
+      <nav className="grid gap-3 sm:grid-cols-3" aria-label="Your learning tools">
+        {[
+          { href: "/history", icon: History, title: "Lesson history", text: "Transcripts and recaps" },
+          { href: "/progress", icon: LineChart, title: "Progress", text: "Goals and monthly report" },
+          { href: "/settings", icon: Settings, title: "Settings", text: "Preferences and reminders" },
+        ].map(({ href, icon: Icon, title, text }) => (
+          <Link key={href} href={href} className="surface-card flex items-center gap-3 p-4 transition hover:border-[#6b5bff]/60">
+            <Icon className="size-5 text-cyan-300" aria-hidden="true" />
+            <span>
+              <span className="block font-semibold text-white">{title}</span>
+              <span className="block text-xs text-slate-400">{text}</span>
+            </span>
+          </Link>
+        ))}
+      </nav>
 
       {sessionResult.tableUnavailable && (
         <p className="surface-card p-4 text-sm text-muted-foreground" role="status">

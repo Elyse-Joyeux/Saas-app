@@ -105,6 +105,30 @@ If email is not configured, signups still save; the admin page shows "email not 
 4. Sign up with a test address, check the email arrives, then sign in at `/sign-in` with an admin account and open `/admin/waitlist`.
 5. Add your custom domain in **Settings → Domains**.
 
+## 7b. App features added (lessons, settings, reminders)
+
+Run `supabase/migrations/20261231120000_app_features.sql` in the Supabase SQL editor. It is safe to run more than once. It adds:
+
+- `session_history.transcript`, `duration_seconds`, `message_count`, plus policies so learners read, save and delete only their own lessons.
+- Policies so authors can edit and delete their own companions.
+- A `user_preferences` table (lesson defaults, weekly goal, daily reminder, time zone) with a policy so each learner manages only their own row.
+
+What each plan unlocks (checked with Clerk Billing features):
+
+| Feature | Basic | Core | Pro |
+|---|---|---|---|
+| Saved transcripts | last 3 | all | all |
+| Monthly progress report (/progress) | – | yes | yes |
+| Full performance dashboard (/progress) | – | – | yes |
+| Daily reminder emails | – | – | yes |
+| Priority flag on contact messages | – | – | yes |
+
+**Reminders.** Set `CRON_SECRET` (a long random string) in Vercel. `vercel.json` runs `/api/cron/reminders` once a day at 16:00 UTC, which works on the Hobby plan. Each Pro learner with reminders on gets one email on days without a lesson. On Vercel Pro you can change the schedule to hourly (`0 * * * *`) and set `REMINDER_SCHEDULE=hourly` so each learner gets it at the hour they picked. Needs SMTP and `SUPABASE_SERVICE_ROLE_KEY`.
+
+**Contact form.** Messages go to `SUPPORT_EMAIL` (or the first `ADMIN_EMAILS` address) over the same SMTP settings.
+
+**Clerk "Development mode" label.** It is hidden in the app (`unsafe_disableDevelopmentModeWarnings`). Development instances still have limits (100 users, Clerk branding on emails, test-mode billing). Before taking real payments, create a production instance in Clerk, which needs your own domain, then replace the `pk_test_`/`sk_test_` keys with the `pk_live_`/`sk_live_` ones and connect Stripe for live billing.
+
 ## 8. Launch day checklist
 
 - [ ] Clerk sign-up mode back to Public

@@ -102,7 +102,9 @@ export default function LandingPage() {
               plan that fits your goals.
             </p>
           </div>
-          <PlanPreview />
+          <Suspense fallback={<div className="h-[560px]" aria-hidden="true" />}>
+            <PlanPreview />
+          </Suspense>
         </section>
 
         <section className="mx-auto max-w-[1280px] px-5 py-12 sm:px-8 lg:px-12">
