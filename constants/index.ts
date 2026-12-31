@@ -28,9 +28,9 @@ export const voices = {
 export const recentSessions = [
   {
     id: "1",
-    subject: "science",
-    name: "Neura the Brainy Explorer",
-    topic: "Neural Network of the Brain",
+    subject: "coding",
+    name: "Nova the AI Guide",
+    topic: "Intro to Machine Learning",
     duration: 45,
     color: "#E5D0FF",
   },

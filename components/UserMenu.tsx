@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { CreditCard, History, LineChart, LogOut, Settings, User } from "lucide-react";
+import { CreditCard, History, LineChart, LogOut, Settings, ShieldCheck, User } from "lucide-react";
 import { signOut } from "@/lib/actions/auth.actions";
 
-type Props = { name: string | null; email: string | null; imageUrl: string | null };
+type Props = { name: string | null; email: string | null; imageUrl: string | null; isAdmin?: boolean };
 
 function initials(name: string | null, email: string | null) {
   const source = name || email || "?";
@@ -14,7 +14,7 @@ function initials(name: string | null, email: string | null) {
   return ((parts[0]?.[0] ?? "?") + (parts[1]?.[0] ?? "")).toUpperCase();
 }
 
-export default function UserMenu({ name, email, imageUrl }: Props) {
+export default function UserMenu({ name, email, imageUrl, isAdmin = false }: Props) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
@@ -39,6 +39,7 @@ export default function UserMenu({ name, email, imageUrl }: Props) {
     { href: "/history", label: "Lesson history", icon: History },
     { href: "/progress", label: "Progress", icon: LineChart },
   ];
+  if (isAdmin) items.unshift({ href: "/admin/waitlist", label: "Admin dashboard", icon: ShieldCheck });
 
   return (
     <div ref={ref} className="relative">
@@ -62,6 +63,11 @@ export default function UserMenu({ name, email, imageUrl }: Props) {
           <div className="border-b border-white/10 px-3 pb-3 pt-1">
             <p className="truncate text-sm font-semibold text-white">{name || "Your account"}</p>
             {email && <p className="truncate text-xs text-slate-400">{email}</p>}
+            {isAdmin && (
+              <span className="mt-2 inline-block rounded-md border border-cyan-300/30 bg-cyan-300/10 px-2 py-0.5 text-[11px] font-semibold text-cyan-200">
+                Admin · full access
+              </span>
+            )}
           </div>
           <div className="py-1">
             {items.map(({ href, label, icon: Icon }) => (
