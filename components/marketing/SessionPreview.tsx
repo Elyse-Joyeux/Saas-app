@@ -8,14 +8,14 @@ export default function SessionPreview() {
       <div className="surface-card mb-4 flex items-center justify-between gap-3 p-4">
         <div className="flex items-center gap-3">
           <div className="flex size-12 items-center justify-center rounded-2xl bg-violet-600">
-            <Image src="/icons/science.svg" alt="" width={24} height={24} className="brightness-0 invert" />
+            <Image src="/icons/coding.svg" alt="" width={24} height={24} className="brightness-0 invert" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-lg font-bold text-white">Neura the Brainy Explorer</p>
-              <span className={`subject-badge ${getSubjectBadgeClass("science")}`}>Science</span>
+              <p className="text-lg font-bold text-white">Nova the AI Guide</p>
+              <span className={`subject-badge ${getSubjectBadgeClass("coding")}`}>Coding</span>
             </div>
-            <p className="text-sm text-slate-400">Topic: Neural Networks of the Brain</p>
+            <p className="text-sm text-slate-400">Topic: Intro to Machine Learning</p>
           </div>
         </div>
         <div className="hidden items-center gap-2 text-cyan-300 sm:flex">
@@ -26,9 +26,9 @@ export default function SessionPreview() {
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="companion-section min-h-56 w-full py-10 lg:w-2/3">
           <div className="flex size-24 items-center justify-center rounded-2xl bg-violet-600">
-            <Image src="/icons/science.svg" alt="" width={40} height={40} className="brightness-0 invert" />
+            <Image src="/icons/coding.svg" alt="" width={40} height={40} className="brightness-0 invert" />
           </div>
-          <p className="text-xl font-bold text-white">Neura the Brainy Explorer</p>
+          <p className="text-xl font-bold text-white">Nova the AI Guide</p>
           <div className="flex items-end gap-1" aria-hidden="true">
             {[10, 18, 28, 16, 12].map((h, i) => (
               <span
@@ -62,8 +62,7 @@ export default function SessionPreview() {
         </div>
       </div>
       <p className="surface-card mt-4 px-4 py-4 text-center text-sm text-slate-300">
-        Neural networks of the brain are made up of billions of neurons that communicate through electrical and chemical
-        signals.
+        Machine learning lets computers learn patterns from examples, so they can make predictions without being told every rule.
       </p>
     </div>
   );
