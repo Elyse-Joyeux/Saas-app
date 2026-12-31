@@ -1,6 +1,6 @@
 import CompanionForm from "@/components/CompanionForm";
 import { Suspense } from "react";
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import FeatureIconGrid from "@/components/marketing/FeatureIconGrid";
@@ -9,7 +9,7 @@ import { getPreferences } from "@/lib/actions/preferences.actions";
 
 const NewCompanionContent = async () => {
   const { userId } = await auth();
-  if (!userId) redirect("/sign-in");
+  if (!userId) redirect("/sign-in?redirect_url=/companions/new");
 
   const access = await getCompanionPermissionStatus();
 
@@ -19,7 +19,7 @@ const NewCompanionContent = async () => {
         <div className="mb-6">
           <FeatureIconGrid />
         </div>
-        <Link href="/subscription" className="cta-badge mb-4">
+        <Link href="/pricing" className="cta-badge mb-4">
           Upgrade Your Plan
         </Link>
         <h1>You&apos;ve Reached Your Limit</h1>
@@ -28,7 +28,7 @@ const NewCompanionContent = async () => {
             ? `You've reached your companion limit. Upgrade to create more companions and unlock premium features.`
             : "Choose an active subscription plan to create a companion."}
         </p>
-        <Link href="/subscription" className="btn-primary mt-4 min-w-72 justify-center">
+        <Link href="/pricing" className="btn-primary mt-4 min-w-72 justify-center">
           Upgrade My Plan
         </Link>
       </main>

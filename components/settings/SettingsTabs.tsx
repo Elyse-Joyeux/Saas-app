@@ -7,15 +7,12 @@ import { cn } from "@/lib/utils";
 const tabs = [
   { href: "/settings", label: "Learning" },
   { href: "/settings/account", label: "Account & security" },
-  { href: "/settings/account/billing", label: "Billing" },
+  { href: "/settings/billing", label: "Billing" },
 ];
 
 export default function SettingsTabs() {
   const pathname = usePathname();
-  const active = (href: string) =>
-    href === "/settings" ? pathname === "/settings"
-      : href === "/settings/account" ? pathname.startsWith("/settings/account") && !pathname.startsWith("/settings/account/billing")
-        : pathname.startsWith(href);
+  const active = (href: string) => (href === "/settings" ? pathname === "/settings" : pathname.startsWith(href));
   return (
     <nav className="no-scrollbar flex gap-2 overflow-x-auto" aria-label="Settings sections">
       {tabs.map((t) => (

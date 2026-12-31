@@ -50,8 +50,9 @@ export default function TermsPage() {
           heading: "Plans and billing",
           body: (
             <p>
-              Paid plans renew automatically until cancelled. You can change or cancel your plan from the Plans page.
-              Prices and limits are shown before you subscribe.
+              Paid plans renew automatically until cancelled. You can change or cancel your plan any time from
+              Settings → Billing. Prices and limits are shown before you subscribe. Payments are processed by Polar
+              (polar.sh), our merchant of record, which also issues your invoices and handles sales tax.
             </p>
           ),
         },

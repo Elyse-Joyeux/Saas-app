@@ -1,5 +1,5 @@
 import "server-only";
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth";
 import { createSupabaseClient } from "@/lib/supabase";
 
 export type ProgressSession = { created_at: string; minutes: number; subject: string };

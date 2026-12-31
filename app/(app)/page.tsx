@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { currentUser } from "@clerk/nextjs/server";
+import { getUser } from "@/lib/auth";
 import CompanionCard from "@/components/CompanionCard";
 import CompanionsList from "@/components/CompanionsList";
 import CTA from "@/components/CTA";
@@ -8,7 +8,7 @@ import { getAllCompanions, getBookmarkedCompanionIds, getRecentSessions } from "
 import { getSubjectColor } from "@/lib/utils";
 
 async function HomeGate() {
-  const user = await currentUser();
+  const user = await getUser();
   if (!user) return <LandingPage />;
   return <Dashboard />;
 }

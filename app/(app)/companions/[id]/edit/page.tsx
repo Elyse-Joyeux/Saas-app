@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth";
 import { ArrowLeft } from "lucide-react";
 import CompanionForm from "@/components/CompanionForm";
 import { getOwnCompanion } from "@/lib/actions/companion.actions";
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Edit companion" };
 
 async function EditCompanion({ params }: { params: Promise<{ id: string }> }) {
   const { userId } = await auth();
-  if (!userId) redirect("/sign-in");
+  if (!userId) redirect("/sign-in?redirect_url=/companions");
   const { id } = await params;
   const companion = await getOwnCompanion(id);
   if (!companion) notFound();

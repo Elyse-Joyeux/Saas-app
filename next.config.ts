@@ -8,9 +8,8 @@ const nextConfig: NextConfig = {
   },
   images: {
     remotePatterns: [
-      {
-        hostname: "img.clerk.com",
-      },
+      // Google profile photos (Google sign-in).
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],
   },
   async headers() {

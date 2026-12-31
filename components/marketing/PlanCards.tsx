@@ -16,9 +16,12 @@ function price(plan: Plan, annual: boolean) {
 export default function PlanCards({
   plans,
   ctaOverride,
+  currentPlan = null,
 }: {
   plans: Plan[];
   ctaOverride?: { href: string; label?: string };
+  /** The signed-in learner's plan, if known. */
+  currentPlan?: string | null;
 }) {
   const [annual, setAnnual] = useState(false);
   const featuredSlug = plans.find((plan) => plan.slug === "core")?.slug ?? plans[1]?.slug;
@@ -55,8 +58,9 @@ export default function PlanCards({
           const featured = plan.slug === featuredSlug;
           const Icon = icons[index % icons.length];
           const free = plan.monthly === 0;
-          const href = ctaOverride?.href ?? (free ? "/sign-up" : "/subscription");
-          const label = ctaOverride?.label ?? (free ? "Get Started Free" : `Upgrade to ${plan.name.split(" ")[0]}`);
+          const current = currentPlan === plan.slug;
+          const href = ctaOverride?.href ?? (free ? (currentPlan ? "/companions" : "/sign-up") : `/api/billing/checkout?plan=${plan.slug}&interval=${annual ? "year" : "month"}`);
+          const label = ctaOverride?.label ?? (current ? "Current plan" : free ? (currentPlan ? "Start learning" : "Get Started Free") : `Upgrade to ${plan.name.split(" ")[0]}`);
           return (
             <article key={plan.slug} className={cn("plan-card", featured && "plan-card-featured")}>
               <div className="mb-6 flex flex-col items-center text-center">
@@ -87,9 +91,20 @@ export default function PlanCards({
                   </li>
                 ))}
               </ul>
-              <Link href={href} className={cn("mt-8 h-11 w-full justify-center", free ? "btn-signin" : "btn-primary")}>
-                {label}
-              </Link>
+              {current ? (
+                <span className={cn("mt-8 inline-flex h-11 w-full items-center justify-center rounded-[0.8rem] border border-white/15 text-sm font-semibold text-slate-300")}>
+                  {label}
+                </span>
+              ) : href.startsWith("/api/") ? (
+                // A plain link: checkout is a server redirect and must not be prefetched.
+                <a href={href} className={cn("mt-8 h-11 w-full justify-center", free ? "btn-signin" : "btn-primary")}>
+                  {label}
+                </a>
+              ) : (
+                <Link href={href} className={cn("mt-8 h-11 w-full justify-center", free ? "btn-signin" : "btn-primary")}>
+                  {label}
+                </Link>
+              )}
             </article>
           );
         })}

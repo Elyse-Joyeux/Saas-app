@@ -149,13 +149,13 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
             const access = await getConversationPermissionStatus();
             if (!access.allowed) {
                 setCallStatus(CallStatus.INACTIVE);
-                setNeedsSubscription(access.reason === "limit" || access.reason === "subscription");
+                setNeedsSubscription(access.reason === "limit");
                 setCallError(
                     access.reason === "limit"
                         ? "You have used all 20 conversations included in your Basic plan this month."
                         : access.reason === "history-unavailable"
                             ? "We could not verify your monthly conversation allowance because session history is unavailable."
-                            : "Choose an active plan to start a lesson.",
+                            : "Sign in to start a lesson.",
                 );
                 return;
             }
@@ -247,7 +247,7 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
                     </button>
                     {callError && <p role="alert" className="text-sm text-destructive">{callError}</p>}
                     {needsSubscription && (
-                        <a href="/subscription" className="text-sm font-semibold text-cyan-300 underline">
+                        <a href="/pricing" className="text-sm font-semibold text-cyan-300 underline">
                             View subscription plans
                         </a>
                     )}

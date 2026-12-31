@@ -22,12 +22,12 @@ async function LearningSettings() {
           </span>
           <div>
             <p className="text-xs text-slate-400">Current plan</p>
-            <p className="font-semibold">{ent.plan ? PLAN_NAMES[ent.plan] : "No plan yet"}</p>
+            <p className="font-semibold">{ent.plan ? PLAN_NAMES[ent.plan] : "Basic"}</p>
           </div>
         </div>
         <div className="flex gap-2">
-          <Link href="/settings/account/billing" className="btn-ghost">Manage billing</Link>
-          {ent.plan !== "pro" && <Link href="/subscription" className="btn-primary">Upgrade</Link>}
+          <Link href="/settings/billing" className="btn-ghost">Manage billing</Link>
+          {ent.plan !== "pro" && <Link href="/settings/billing" className="btn-primary">Upgrade</Link>}
         </div>
       </section>
       <PreferencesForm initial={prefs} available={available} canUseReminders={ent.reminders} />

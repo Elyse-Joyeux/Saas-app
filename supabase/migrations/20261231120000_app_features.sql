@@ -2,8 +2,8 @@
 -- and owner edit/delete for companions. Safe to run more than once.
 -- Run in the Supabase SQL editor after the earlier migrations.
 --
--- These policies assume Clerk is set up as a Supabase third-party auth provider,
--- so auth.jwt() ->> 'sub' is the Clerk user id (as in the bookmarks table).
+-- auth.jwt() ->> 'sub' is the signed-in user's Supabase Auth id (stored as text
+-- in user_id / author, as in the bookmarks table).
 
 -- 1. Lesson history: keep the transcript and length of each lesson --------------
 alter table public.session_history

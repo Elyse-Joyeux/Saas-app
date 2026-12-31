@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { currentUser } from "@clerk/nextjs/server";
+import { getUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { CheckCircle2, GraduationCap, History, LineChart, Settings } from "lucide-react";
 import {
@@ -20,8 +20,8 @@ import {
 } from "@/lib/actions/companion.actions";
 
 async function JourneyContent() {
-  const user = await currentUser();
-  if (!user) redirect("/sign-in");
+  const user = await getUser();
+  if (!user) redirect("/sign-in?redirect_url=/my-journey");
 
   const [companions, sessionResult, bookmarkResult, history] = await Promise.all([
     getUserCompanions(user.id),
@@ -48,7 +48,7 @@ async function JourneyContent() {
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className="text-3xl font-bold">{userName}</h1>
             <p className="break-all text-sm text-slate-400">
-              {user.emailAddresses[0]?.emailAddress ?? ""}
+              {user.email ?? ""}
             </p>
           </div>
         </div>

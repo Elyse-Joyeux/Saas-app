@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { Menu, Settings } from "lucide-react";
-import { useAuth } from "@clerk/nextjs";
 import { cn } from "@/lib/utils";
 
 const signedInItems = [
@@ -25,9 +24,8 @@ const signedOutItems = [
 const isActive = (pathname: string, href: string) =>
   href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
-const NavItems = () => {
+const NavItems = ({ signedIn: isSignedIn }: { signedIn: boolean }) => {
   const pathname = usePathname();
-  const { isSignedIn } = useAuth();
   const items = isSignedIn ? signedInItems : signedOutItems;
   const menuRef = useRef<HTMLDetailsElement>(null);
 

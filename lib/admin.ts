@@ -1,5 +1,5 @@
 import "server-only";
-import { currentUser } from "@clerk/nextjs/server";
+import { getUser } from "@/lib/auth";
 
 // Comma-separated list of emails allowed into /admin and past the waitlist gate.
 export function getAdminEmails() {
@@ -15,11 +15,9 @@ export function isAdminEmail(email: string | null | undefined) {
 }
 
 // Returns the signed-in admin's email, or null when the viewer is not an admin.
+// The email must be confirmed.
 export async function getAdminEmail() {
-  const user = await currentUser();
-  if (!user) return null;
-  const emails = user.emailAddresses
-    .filter((address) => address.verification?.status === "verified")
-    .map((address) => address.emailAddress);
-  return emails.find(isAdminEmail) ?? null;
+  const user = await getUser();
+  if (!user?.email || !user.emailVerified) return null;
+  return isAdminEmail(user.email) ? user.email : null;
 }
