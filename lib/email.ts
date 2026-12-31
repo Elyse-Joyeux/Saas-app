@@ -12,7 +12,7 @@ export function isEmailConfigured() {
 
 function getTransporter() {
   if (!isEmailConfigured()) return null;
-  const port = Number(process.env.SMTP_PORT ?? 465);
+  const port = Number(process.env.SMTP_PORT || 465);
   transporter ??= nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port,

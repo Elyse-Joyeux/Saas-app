@@ -12,7 +12,7 @@ import soundwaves from '@/constants/soundwaves.json'
 import {addToSessionHistory} from "@/lib/actions/companion.actions";
 import {getConversationPermissionStatus} from "@/lib/actions/companion.actions";
 
-const assistantId = process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID ?? "f844b2b0-edc2-4e54-9b3b-bbb62e4ce943";
+const assistantId = process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID || "f844b2b0-edc2-4e54-9b3b-bbb62e4ce943";
 
 enum CallStatus {
     INACTIVE = 'INACTIVE',
