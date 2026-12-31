@@ -79,7 +79,7 @@ export default function PlanCards({
                   <span className="text-2xl">/mo</span>
                 </p>
                 <p className="mt-1 h-5 text-xs text-slate-500">
-                  {!free && annual ? `billed yearly (${plan.currencySymbol}${Math.round(plan.annualMonthly * 12)})` : ""}
+                  {!free && annual ? `billed yearly (${plan.currencySymbol}${Number.isInteger(plan.yearly) ? plan.yearly : plan.yearly.toFixed(2)})` : ""}
                 </p>
                 <p className="mt-2 text-sm text-slate-400">{plan.description}</p>
               </div>

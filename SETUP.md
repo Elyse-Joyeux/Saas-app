@@ -111,10 +111,12 @@ Test everything in the **sandbox** first (<https://sandbox.polar.sh>, separate a
 
 1. Create an organization. In production, finish the account review and connect payouts (Stripe Connect Express supports Rwanda).
 2. **Products**: create four recurring products:
-   - Core Learner, monthly, $40
-   - Core Learner, yearly, $336 ($28 × 12)
-   - Pro Companion, monthly, $68
-   - Pro Companion, yearly, $672 ($56 × 12)
+   - Core Learner, monthly, $30
+   - Core Learner, yearly, $315
+   - Pro Companion, monthly, $58.50
+   - Pro Companion, yearly, $688.30
+
+   Prices shown on the site come from `lib/plans.ts`; keep them the same as in Polar.
 
    Copy each product ID into `POLAR_PRODUCT_CORE_MONTHLY`, `POLAR_PRODUCT_CORE_YEARLY`, `POLAR_PRODUCT_PRO_MONTHLY` and `POLAR_PRODUCT_PRO_YEARLY`. Basic is free and has no product.
 3. **Settings → Developers**: create an access token and put it in `POLAR_ACCESS_TOKEN` (Vercel type: Secret).

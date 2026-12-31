@@ -15,7 +15,8 @@ async function Billing({ searchParams }: { searchParams: Search }) {
   const b = ent.billing;
   const plan = getPlan(b.plan);
   const renew = b.renewsAt ? new Date(b.renewsAt).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" }) : null;
-  const price = plan ? (b.interval === "year" ? plan.annualMonthly * 12 : plan.monthly) : 0;
+  const amount = plan ? (b.interval === "year" ? plan.yearly : plan.monthly) : 0;
+  const price = Number.isInteger(amount) ? amount : amount.toFixed(2);
 
   return (
     <>

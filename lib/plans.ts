@@ -6,6 +6,9 @@ export type Plan = {
   name: string;
   description: string;
   monthly: number;
+  /** Price per year on the yearly plan. */
+  yearly: number;
+  /** yearly / 12, for showing a per-month price. */
   annualMonthly: number;
   currencySymbol: string;
   isDefault: boolean;
@@ -20,6 +23,7 @@ export const plans: Plan[] = [
     name: "Basic plan",
     description: "Perfect for testing",
     monthly: 0,
+    yearly: 0,
     annualMonthly: 0,
     currencySymbol: "$",
     isDefault: true,
@@ -34,8 +38,9 @@ export const plans: Plan[] = [
     slug: "core",
     name: "Core Learner",
     description: "More Companions. More growth.",
-    monthly: 40,
-    annualMonthly: 28,
+    monthly: 30,
+    yearly: 315,
+    annualMonthly: 315 / 12,
     currencySymbol: "$",
     isDefault: false,
     features: [
@@ -51,8 +56,9 @@ export const plans: Plan[] = [
     slug: "pro",
     name: "Pro Companion",
     description: "Your personal AI-companion academy.",
-    monthly: 68,
-    annualMonthly: 56,
+    monthly: 58.5,
+    yearly: 688.3,
+    annualMonthly: 688.3 / 12,
     currencySymbol: "$",
     isDefault: false,
     features: [
