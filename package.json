@@ -16,6 +16,7 @@
     "@sentry/nextjs": "^11.29.0",
     "@supabase/supabase-js": "^2.121.0",
     "@vapi-ai/web": "^3.1.1",
+    "@vercel/analytics": "^2.0.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lottie-react": "^3.1.2",
