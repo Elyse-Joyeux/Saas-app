@@ -1,6 +1,7 @@
-import Image from "next/image";
-import Link from 'next/link'
+import Link from "next/link";
+import { Clock } from "lucide-react";
 import BookmarkButton from "@/components/BookmarkButton";
+import { cn, getSubjectBadgeClass, isLightSubject } from "@/lib/utils";
 
 interface CompanionCardProps {
   id: string;
@@ -19,31 +20,28 @@ const CompanionCard = ({
   topic,
   subject,
   duration,
-  color,
   bookmarked = false,
   bookmarksAvailable = true,
 }: CompanionCardProps) => {
   return (
-    <article className="companion-card" style={{ backgroundColor: color }}>
-      <div className="flex justify-between items-center">
-        <div className="subject-badge">{subject}</div>
+    <article className={cn("companion-card", isLightSubject(subject) && "companion-card-cyan")}>
+      <div className="flex items-center justify-between">
+        <div className={`subject-badge ${getSubjectBadgeClass(subject)}`}>{subject}</div>
         <BookmarkButton
           companionId={id}
           initialBookmarked={bookmarked}
           disabled={!bookmarksAvailable}
         />
       </div>
-      <h2 className="text-2xl font-bold">{name}</h2>
-      <p className="text-sm">{topic}</p>
-      <div className="flex items-center gap-2">
-        <Image src="/icons/clock.svg" alt="duration" width={13.5} height={13.5} />
-        <p className="text-sm">{duration} minutes</p>
+      <h2 className="text-xl font-semibold text-white">{name}</h2>
+      <p className="text-sm text-slate-400">Topic: {topic}</p>
+      <div className="flex items-center gap-2 text-sm text-slate-400">
+        <Clock className="size-3.5" aria-hidden="true" />
+        <p>{duration} mins duration</p>
       </div>
 
-      <Link href={`/companions/${id}`} className="w-full">
-        <button className="btn-primary w-full justify-center"> 
-            Launch Lesson
-        </button>
+      <Link href={`/companions/${id}`} className="btn-primary w-full justify-center">
+        Launch Lesson
       </Link>
     </article>
   );

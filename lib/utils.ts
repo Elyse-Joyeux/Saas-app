@@ -4,7 +4,20 @@ import { subjectsColors, voices } from "@/constants";
 export { cn };
 
 export const getSubjectColor = (subject: string) => {
-  return subjectsColors[subject as keyof typeof subjectsColors];
+  return subjectsColors[subject as keyof typeof subjectsColors] ?? "#6B5BFF";
+};
+
+const subjectIcons = new Set(["science", "maths", "language", "coding", "history", "economics"]);
+
+// Icon path for a subject, with a graduation cap for subjects without their own icon.
+export const getSubjectIcon = (subject: string) =>
+  subjectIcons.has(subject) ? `/icons/${subject}.svg` : "/icons/cap.svg";
+
+// Cyan accents need dark text and dark icons to stay readable.
+export const isLightSubject = (subject: string) => getSubjectColor(subject).toUpperCase() === "#00E3FD";
+
+export const getSubjectBadgeClass = (subject: string) => {
+  return isLightSubject(subject) ? "bg-[#00e3fd] text-[#040a28]" : "bg-[#6b5bff] text-white";
 };
 
 export const configureAssistant = (voice: string, style: string) => {

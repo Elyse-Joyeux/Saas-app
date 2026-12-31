@@ -64,6 +64,7 @@ export default function BookmarkButton({
           alt=""
           width={16}
           height={18}
+          className="brightness-0 invert"
         />
       </button>
       {message && <span role="status" className="max-w-48 text-right text-xs">{message}</span>}

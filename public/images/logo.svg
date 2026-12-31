@@ -1,10 +1,10 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="converso-bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+    <linearGradient id="mentoro-bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#040D33"/>
       <stop offset="100%" stop-color="#061035"/>
     </linearGradient>
-    <linearGradient id="converso-spectrum" x1="96" y1="120" x2="416" y2="396" gradientUnits="userSpaceOnUse">
+    <linearGradient id="mentoro-spectrum" x1="96" y1="120" x2="416" y2="396" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#6B5BFF"/>
       <stop offset="50%" stop-color="#2998FF"/>
       <stop offset="100%" stop-color="#00E3FD"/>
@@ -12,21 +12,21 @@
   </defs>
 
   <!-- App Icon Rounded Background -->
-  <rect width="512" height="512" rx="112" fill="url(#converso-bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#mentoro-bg)"/>
 
   <!-- Open Book Outline -->
   <path
     d="M108 164C108 154.5 117.5 148 126.5 151.5L192 174M404 164C404 154.5 394.5 148 385.5 151.5L320 174M108 164V322C108 331.5 115 339.5 124.5 341L208 354C228 357 244 370 256 388C268 370 284 357 304 354L387.5 341C397 339.5 404 331.5 404 322V164"
-    stroke="url(#converso-spectrum)"
+    stroke="url(#mentoro-spectrum)"
     stroke-width="22"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
 
   <!-- 5-Bar Sonic Waveform -->
-  <rect x="158" y="210" width="26" height="68" rx="13" fill="url(#converso-spectrum)"/>
-  <rect x="200" y="168" width="26" height="148" rx="13" fill="url(#converso-spectrum)"/>
-  <rect x="243" y="120" width="26" height="224" rx="13" fill="url(#converso-spectrum)"/>
-  <rect x="286" y="168" width="26" height="148" rx="13" fill="url(#converso-spectrum)"/>
-  <rect x="328" y="210" width="26" height="68" rx="13" fill="url(#converso-spectrum)"/>
+  <rect x="158" y="210" width="26" height="68" rx="13" fill="url(#mentoro-spectrum)"/>
+  <rect x="200" y="168" width="26" height="148" rx="13" fill="url(#mentoro-spectrum)"/>
+  <rect x="243" y="120" width="26" height="224" rx="13" fill="url(#mentoro-spectrum)"/>
+  <rect x="286" y="168" width="26" height="148" rx="13" fill="url(#mentoro-spectrum)"/>
+  <rect x="328" y="210" width="26" height="68" rx="13" fill="url(#mentoro-spectrum)"/>
 </svg>

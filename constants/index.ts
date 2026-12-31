@@ -7,13 +7,17 @@ export const subjects = [
   "economics",
 ];
 
+// Subject accents follow the two brand colors, alternating violet and cyan.
 export const subjectsColors = {
-  science: "#E5D0FF",
-  maths: "#FFDA6E",
-  language: "#BDE7FF",
-  coding: "#FFC8E4",
-  history: "#FFECC8",
-  economics: "#C8FFDF",
+  science: "#6B5BFF",
+  maths: "#00E3FD",
+  language: "#6B5BFF",
+  coding: "#00E3FD",
+  history: "#6B5BFF",
+  economics: "#00E3FD",
+  geography: "#6B5BFF",
+  finance: "#00E3FD",
+  business: "#00E3FD",
 };
 
 export const voices = {

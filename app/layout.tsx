@@ -1,10 +1,10 @@
 import { ClerkProvider } from "@clerk/nextjs";
-import { shadcn } from "@clerk/themes";
+import { dark, shadcn } from "@clerk/themes";
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Geist } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-import Navbar from '@/components/Navbar'
+import { siteDescription, siteName, siteUrl } from "@/lib/site";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -14,8 +14,11 @@ const bricolage = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
-  title: "Mentoro",
-  description: "Real-time AI Teaching Platform",
+  metadataBase: new URL(siteUrl),
+  title: { default: siteName, template: `%s | ${siteName}` },
+  description: siteDescription,
+  applicationName: siteName,
+  openGraph: { siteName, type: "website", title: siteName, description: siteDescription },
 };
 
 export default function RootLayout({
@@ -24,10 +27,26 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)}>
-      <body className={`${bricolage.variable} antialiased`} suppressHydrationWarning>
-        <ClerkProvider appearance={{ theme: shadcn }}>
-          <Navbar />
+    <html lang="en" data-scroll-behavior="smooth" className={cn("dark font-sans", geist.variable)}>
+      <body className={`${bricolage.variable} min-h-screen antialiased`} suppressHydrationWarning>
+        <ClerkProvider
+          appearance={{
+            theme: [shadcn, dark],
+            variables: {
+              colorBackground: "#0f1838",
+              colorPrimary: "#00e3fd",
+              colorForeground: "#f8fafc",
+              colorNeutral: "#94a3b8",
+              borderRadius: "0.9rem",
+            },
+            elements: {
+              socialButtonsBlockButton:
+                "border-white/10 bg-white/5 text-white hover:bg-white/10",
+              formButtonPrimary:
+                "bg-linear-to-r from-[#6b5bff] to-[#00e3fd] text-[#040a28] shadow-none",
+            },
+          }}
+        >
           {children}
         </ClerkProvider>
       </body>
