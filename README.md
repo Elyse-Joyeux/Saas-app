@@ -107,6 +107,17 @@ Clerk Billing plan slugs and feature slugs must be configured in the Clerk Dashb
 
 The companion limit counts records authored by the user because the current companion schema does not distinguish active from inactive records. Other listed entitlements, such as progress reports, reminders, quizzes, or performance dashboards, need their corresponding app features before they can be enforced.
 
+## Waitlist launch
+
+The public waitlist lives at `/waitlist` (`app/(marketing)/waitlist`). It has its own header with no app navigation. Signups are saved by the `joinWaitlist` server action in `lib/actions/waitlist.actions.ts`.
+
+1. Create the table: run `supabase/migrations/20261223000000_create_waitlist.sql` in the Supabase SQL editor (or `supabase db push`). Row level security lets visitors insert and nothing else.
+2. Set `NEXT_PUBLIC_APP_URL` to the deployed URL.
+3. Set `NEXT_PUBLIC_WAITLIST_MODE=true` to publish only the waitlist. Signed-out visitors are redirected to `/waitlist` from every route except `/sign-in`. Set it to `false` when the app opens.
+4. Read signups in the Supabase table editor, table `waitlist`.
+
+`/api/health` returns `{"status":"ok"}` for uptime checks. `.env.example` lists every variable the app reads.
+
 ## Sentry test
 
 Start the app with `npm run dev`, open `http://localhost:3000/sentry-test`, and click **Send test error**. This route and its API endpoint are available only in development. The page reports the Sentry event ID and whether the SDK confirmed the flush. Check the matching Sentry project's **Issues** page for the event.

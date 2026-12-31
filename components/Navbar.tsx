@@ -1,48 +1,54 @@
-import React from 'react'
-import Link from 'next/link'
-import { Suspense } from 'react'
-import NavItems from './NavItems'
-import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/nextjs'
+import Link from "next/link";
+import { Suspense } from "react";
+import { LogOut } from "lucide-react";
+import { Show, SignInButton, SignOutButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import Brand from "./Brand";
+import NavItems from "./NavItems";
 
 const Navbar = () => {
   return (
     <nav className="navbar">
-      <Link href="/">
-        <div className="flex items-center gap-2.5 cursor-pointer">
-          <svg
-            role="img"
-            aria-label="Mentoro logo"
-            width="44"
-            height="44"
-            viewBox="0 0 44 44"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <image href="/images/logo.svg" width="44" height="44" />
-          </svg>
-        </div>
-      </Link>
-      <div className="flex items-center gap-8">
-        <Suspense fallback={<nav className="flex items-center gap-4" aria-label="Main navigation" />}>
+      <Brand />
+      <div className="flex items-center gap-3 sm:gap-6">
+        <Suspense fallback={<nav className="hidden items-center gap-4 md:flex" aria-label="Main navigation" />}>
           <NavItems />
         </Suspense>
         <Suspense fallback={<div className="h-10 w-20" aria-hidden="true" />}>
           <Show when="signed-out">
             <div className="flex items-center gap-2">
+              <Link href="/waitlist" className="btn-ghost hidden sm:inline-flex">
+                Waitlist
+              </Link>
               <SignInButton mode="redirect">
-                <button className="btn-signin" type="button">Sign In</button>
+                <button className="btn-signin" type="button">
+                  Sign in
+                </button>
               </SignInButton>
               <SignUpButton mode="redirect">
-                <button className="btn-primary" type="button">Sign Up</button>
+                <button className="btn-primary hidden sm:inline-flex" type="button">
+                  Sign up
+                </button>
               </SignUpButton>
             </div>
           </Show>
           <Show when="signed-in">
-            <UserButton />
+            <div className="flex items-center gap-2">
+              <UserButton />
+              <SignOutButton>
+                <button
+                  type="button"
+                  className="flex size-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-200 transition hover:bg-white/10"
+                  aria-label="Sign out"
+                >
+                  <LogOut className="size-4" />
+                </button>
+              </SignOutButton>
+            </div>
           </Show>
         </Suspense>
       </div>
     </nav>
-  )
-}
+  );
+};
 
-export default Navbar
+export default Navbar;

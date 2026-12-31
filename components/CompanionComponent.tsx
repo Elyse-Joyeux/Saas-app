@@ -3,9 +3,10 @@
 import type Vapi from "@vapi-ai/web";
 import * as Sentry from "@sentry/nextjs";
 import {useEffect, useRef, useState} from 'react'
-import {cn, getSubjectColor} from "@/lib/utils";
+import { cn, getSubjectColor, getSubjectIcon, isLightSubject } from "@/lib/utils";
 import {createVapiClient} from "@/lib/actions/vapi.sdk";
 import Image from "next/image";
+import { Repeat } from "lucide-react";
 import {Lottie, type LottieHandle} from "lottie-react";
 import soundwaves from '@/constants/soundwaves.json'
 import {addToSessionHistory} from "@/lib/actions/companion.actions";
@@ -158,17 +159,17 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
     }
 
     return (
-        <section className="flex flex-col h-[70vh]">
-            <section className="flex gap-8 max-sm:flex-col">
-                <div className="companion-section">
-                    <div className="companion-avatar" style={{ backgroundColor: getSubjectColor(subject)}}>
+        <section className="flex flex-col gap-5">
+            <section className="flex gap-5 max-sm:flex-col">
+                <div className="companion-section min-h-[320px] py-10">
+                    <div className="companion-avatar relative" style={{ backgroundColor: getSubjectColor(subject)}}>
                         <div
                             className={
                             cn(
-                                'absolute transition-opacity duration-1000', callStatus === CallStatus.FINISHED || callStatus === CallStatus.INACTIVE ? 'opacity-1001' : 'opacity-0', callStatus === CallStatus.CONNECTING && 'opacity-100 animate-pulse'
+                                'absolute transition-opacity duration-1000', callStatus === CallStatus.FINISHED || callStatus === CallStatus.INACTIVE ? 'opacity-100' : 'opacity-0', callStatus === CallStatus.CONNECTING && 'opacity-100 animate-pulse'
                             )
                         }>
-                            <Image src={`/icons/${subject}.svg`} alt={subject} width={150} height={150} className="max-sm:w-fit" />
+                            <Image src={getSubjectIcon(subject)} alt={subject} width={72} height={72} className={isLightSubject(subject) ? "brightness-0" : "brightness-0 invert"} />
                         </div>
 
                         <div className={cn('absolute transition-opacity duration-1000', callStatus === CallStatus.ACTIVE ? 'opacity-100': 'opacity-0')}>
@@ -180,33 +181,48 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
                             />
                         </div>
                     </div>
-                    <p className="font-bold text-2xl">{name}</p>
+                    <p className="text-2xl font-bold text-white">{name}</p>
                 </div>
 
                 <div className="user-section">
                     <div className="user-avatar">
-                        <Image src={userImage} alt={userName} width={130} height={130} className="rounded-lg" />
-                        <p className="font-bold text-2xl">
+                        <Image src={userImage} alt={userName} width={112} height={112} className="rounded-2xl object-cover" />
+                        <p className="text-xl font-bold text-white">
                             {userName}
                         </p>
                     </div>
-                    <button className="btn-mic" onClick={toggleMicrophone} disabled={callStatus !== CallStatus.ACTIVE}>
-                        <Image src={isMuted ? '/icons/mic-off.svg' : '/icons/mic-on.svg'} alt="mic" width={36} height={36} />
-                        <p className="max-sm:hidden">
-                            {isMuted ? 'Turn on microphone' : 'Turn off microphone'}
-                        </p>
-                    </button>
-                    <button className={cn('rounded-lg py-2 cursor-pointer transition-colors w-full text-white', callStatus ===CallStatus.ACTIVE ? 'bg-red-700' : 'bg-primary', callStatus === CallStatus.CONNECTING && 'animate-pulse')} onClick={callStatus === CallStatus.ACTIVE ? handleDisconnect : handleCall}>
-                        {callStatus === CallStatus.ACTIVE
-                        ? "End Session"
-                        : callStatus === CallStatus.CONNECTING
-                            ? 'Connecting'
-                        : 'Start Session'
-                        }
+                    <div className="grid grid-cols-2 gap-3">
+                        <button className="btn-mic" onClick={toggleMicrophone} disabled={callStatus !== CallStatus.ACTIVE}>
+                            <Image src={isMuted ? '/icons/mic-off.svg' : '/icons/mic-on.svg'} alt="" width={24} height={24} className="brightness-0 invert" />
+                            <p className="text-xs sm:text-sm">
+                                {isMuted ? 'Turn on mic' : 'Turn off mic'}
+                            </p>
+                        </button>
+                        <button
+                            className={cn("btn-mic", callStatus === CallStatus.CONNECTING && "animate-pulse")}
+                            onClick={handleCall}
+                            disabled={callStatus === CallStatus.ACTIVE || callStatus === CallStatus.CONNECTING}
+                        >
+                            <Repeat className="size-4" aria-hidden="true" />
+                            <p className="text-xs sm:text-sm">
+                                {callStatus === CallStatus.CONNECTING
+                                    ? "Connecting"
+                                    : callStatus === CallStatus.FINISHED
+                                      ? "Repeat"
+                                      : "Start Session"}
+                            </p>
+                        </button>
+                    </div>
+                    <button
+                        className="w-full cursor-pointer rounded-[0.8rem] bg-[#93000f] py-3 font-semibold text-white transition hover:bg-[#b30014] disabled:opacity-50"
+                        onClick={handleDisconnect}
+                        disabled={callStatus !== CallStatus.ACTIVE}
+                    >
+                        End Lesson
                     </button>
                     {callError && <p role="alert" className="text-sm text-destructive">{callError}</p>}
                     {needsSubscription && (
-                        <a href="/subscription" className="text-sm font-semibold underline">
+                        <a href="/subscription" className="text-sm font-semibold text-cyan-300 underline">
                             View subscription plans
                         </a>
                     )}
@@ -214,28 +230,29 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
                 </div>
             </section>
 
-            <section className="transcript">
-                <div className="transcript-message no-scrollbar">
-                    {messages.map((message, index) => {
-                        if(message.role === 'assistant') {
-                            return (
-                                <p key={index} className="max-sm:text-sm">
-                                    {
-                                        name
-                                            .split(' ')[0]
-                                            .replace(/[.,]/g, '')
-                                    }: {message.content}
-                                </p>
-                            )
-                        } else {
-                           return <p key={index} className="text-primary max-sm:text-sm">
-                                {userName}: {message.content}
-                            </p>
-                        }
-                    })}
+            <section className="transcript min-h-28">
+                <div className="surface-card w-full px-6 py-5 text-center text-slate-200">
+                    {messages.length === 0 ? (
+                        <p className="text-sm text-slate-400">Your lesson transcript will appear here.</p>
+                    ) : (
+                        <div className="transcript-message no-scrollbar max-h-40">
+                            {messages.map((message, index) => {
+                                if(message.role === 'assistant') {
+                                    return (
+                                        <p key={index} className="text-base">
+                                            {message.content}
+                                        </p>
+                                    )
+                                }
+                                return (
+                                    <p key={index} className="text-sm text-cyan-300">
+                                        {userName}: {message.content}
+                                    </p>
+                                )
+                            })}
+                        </div>
+                    )}
                 </div>
-
-                <div className="transcript-fade" />
             </section>
         </section>
     )

@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button"
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -33,7 +32,7 @@ const formSchema = z.object({
 type CompanionFormValues = z.infer<typeof formSchema>
 
 const selectClassName =
-  "input h-10 w-full rounded-md border border-input bg-background px-3 text-sm capitalize"
+  "input h-11 w-full rounded-[0.8rem] border border-white/10 bg-[#040a28] px-4 text-sm capitalize"
 
 const CompanionForm = () => {
   const [submitted, setSubmitted] = React.useState(false)
@@ -87,17 +86,14 @@ const CompanionForm = () => {
           name="name"
           render={({ field }) => (
             <FormItem className="space-y-2">
-              <FormLabel className="text-sm font-medium">Companion name</FormLabel>
+              <FormLabel className="text-sm font-medium text-slate-200">Companion name</FormLabel>
               <FormControl>
                 <Input
-                  placeholder="Enter the companion name"
-                  className="input h-10 rounded-md border border-black bg-white px-3 text-sm"
+                  placeholder="Enter the companion name - ex: Calculus King"
+                  className="input h-11 rounded-[0.8rem] px-4 text-sm"
                   {...field}
                 />
               </FormControl>
-              <FormDescription className="text-sm text-muted-foreground">
-                This is the name your companion will use during lessons.
-              </FormDescription>
               <FormMessage className="text-sm text-destructive" />
             </FormItem>
           )}
@@ -108,7 +104,7 @@ const CompanionForm = () => {
           name="subject"
           render={({ field }) => (
             <FormItem className="space-y-2">
-              <FormLabel className="text-sm font-medium">Subject</FormLabel>
+              <FormLabel className="text-sm font-medium text-slate-200">Subject</FormLabel>
               <FormControl>
                 <select {...field} className={selectClassName}>
                   <option value="">Select a subject</option>
@@ -129,15 +125,14 @@ const CompanionForm = () => {
           name="topic"
           render={({ field }) => (
             <FormItem className="space-y-2">
-              <FormLabel className="text-sm font-medium">
-                What should the companion help with?
+              <FormLabel className="text-sm font-medium text-slate-200">
+                What should this companion teach?
               </FormLabel>
               <FormControl>
-                <textarea
+                <Input
+                  placeholder="Enter the topic you want to learn - ex: Derivatives"
+                  className="input h-11 rounded-[0.8rem] px-4 text-sm"
                   {...field}
-                  rows={4}
-                  placeholder="For example: derivatives and integrals"
-                  className="input min-h-24 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm"
                 />
               </FormControl>
               <FormMessage className="text-sm text-destructive" />
@@ -145,50 +140,48 @@ const CompanionForm = () => {
           )}
         />
 
-        <div className="grid gap-6 sm:grid-cols-2">
-          <FormField
-            control={form.control}
-            name="voice"
-            render={({ field }) => (
-              <FormItem className="space-y-2">
-                <FormLabel className="text-sm font-medium">Voice</FormLabel>
-                <FormControl>
-                  <select {...field} className={selectClassName}>
-                    <option value="">Select a voice</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                  </select>
-                </FormControl>
-                <FormMessage className="text-sm text-destructive" />
-              </FormItem>
-            )}
-          />
+        <FormField
+          control={form.control}
+          name="voice"
+          render={({ field }) => (
+            <FormItem className="space-y-2">
+              <FormLabel className="text-sm font-medium text-slate-200">Voice Type</FormLabel>
+              <FormControl>
+                <select {...field} className={selectClassName}>
+                  <option value="">Select a voice</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </FormControl>
+              <FormMessage className="text-sm text-destructive" />
+            </FormItem>
+          )}
+        />
 
-          <FormField
-            control={form.control}
-            name="style"
-            render={({ field }) => (
-              <FormItem className="space-y-2">
-                <FormLabel className="text-sm font-medium">Style</FormLabel>
-                <FormControl>
-                  <select {...field} className={selectClassName}>
-                    <option value="">Select a style</option>
-                    <option value="formal">Formal</option>
-                    <option value="casual">Casual</option>
-                  </select>
-                </FormControl>
-                <FormMessage className="text-sm text-destructive" />
-              </FormItem>
-            )}
-          />
-        </div>
+        <FormField
+          control={form.control}
+          name="style"
+          render={({ field }) => (
+            <FormItem className="space-y-2">
+              <FormLabel className="text-sm font-medium text-slate-200">Speaking Style</FormLabel>
+              <FormControl>
+                <select {...field} className={selectClassName}>
+                  <option value="">Select a style</option>
+                  <option value="formal">Formal</option>
+                  <option value="casual">Casual</option>
+                </select>
+              </FormControl>
+              <FormMessage className="text-sm text-destructive" />
+            </FormItem>
+          )}
+        />
 
         <FormField
           control={form.control}
           name="duration"
           render={({ field }) => (
             <FormItem className="space-y-2">
-              <FormLabel className="text-sm font-medium">
+              <FormLabel className="text-sm font-medium text-slate-200">
                 Estimated session duration in minutes
               </FormLabel>
               <FormControl>
@@ -196,7 +189,7 @@ const CompanionForm = () => {
                   type="number"
                   min={1}
                   step={1}
-                  className="input h-10 rounded-md border border-black bg-white px-3 text-sm"
+                  className="input h-11 rounded-[0.8rem] px-4 text-sm"
                   {...field}
                 />
               </FormControl>
@@ -211,8 +204,8 @@ const CompanionForm = () => {
         {submitError && (
           <p role="alert" className="text-sm text-destructive">{submitError}</p>
         )}
-        <Button type="submit" className="w-full cursor-pointer" disabled={form.formState.isSubmitting}>
-          Build Your Companion
+        <Button type="submit" className="btn-primary h-12 w-full" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? "Building..." : "Build Companion"}
         </Button>
       </form>
     </Form>
