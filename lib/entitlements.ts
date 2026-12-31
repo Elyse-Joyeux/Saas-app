@@ -1,5 +1,6 @@
 import "server-only";
 import { getUser } from "@/lib/auth";
+import { isAdminEmail } from "@/lib/admin";
 import { getBilling, type Billing } from "@/lib/billing";
 import type { PlanSlug } from "@/lib/plans";
 
@@ -19,12 +20,15 @@ export async function getEntitlements() {
       dashboard: false,
       reminders: false,
       prioritySupport: false,
+      isAdmin: false,
     };
   }
   const billing = await getBilling(user.id);
   const plan = billing.plan;
-  const core = plan === "core" || plan === "pro";
-  const pro = plan === "pro";
+  // Admins (confirmed email listed in ADMIN_EMAILS) get every feature without paying.
+  const admin = Boolean(user.emailVerified && isAdminEmail(user.email));
+  const pro = plan === "pro" || admin;
+  const core = plan === "core" || pro;
   return {
     userId: user.id,
     plan: plan as PlanSlug | null,
@@ -36,6 +40,7 @@ export async function getEntitlements() {
     dashboard: pro,
     reminders: pro,
     prioritySupport: pro,
+    isAdmin: admin,
   };
 }
 
