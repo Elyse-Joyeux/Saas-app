@@ -4,14 +4,16 @@ import Brand from "./Brand";
 import NavItems from "./NavItems";
 import UserMenu from "./UserMenu";
 import { getUser } from "@/lib/auth";
+import { getAdminEmail } from "@/lib/admin";
 
 async function NavRight() {
   const user = await getUser();
+  const isAdmin = user ? Boolean(await getAdminEmail()) : false;
   return (
     <>
       <NavItems signedIn={Boolean(user)} />
       {user ? (
-        <UserMenu name={user.fullName} email={user.email} imageUrl={user.imageUrl} />
+        <UserMenu name={user.fullName} email={user.email} imageUrl={user.imageUrl} isAdmin={isAdmin} />
       ) : (
         <div className="flex items-center gap-2">
           <Link href="/waitlist" className="btn-ghost hidden sm:inline-flex">
