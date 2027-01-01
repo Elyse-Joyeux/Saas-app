@@ -57,8 +57,8 @@ export const plans: Plan[] = [
     name: "Pro Companion",
     description: "Your personal AI-companion academy.",
     monthly: 58.5,
-    yearly: 688.3,
-    annualMonthly: 688.3 / 12,
+    yearly: 595.8,
+    annualMonthly: 595.8 / 12,
     currencySymbol: "$",
     isDefault: false,
     features: [
