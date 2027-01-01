@@ -4,7 +4,7 @@ import type Vapi from "@vapi-ai/web";
 import * as Sentry from "@sentry/nextjs";
 import {useEffect, useRef, useState, useSyncExternalStore} from 'react'
 import { cn, configureAssistant, getSubjectColor, getSubjectIcon, isLightSubject } from "@/lib/utils";
-import { getOwnVapiKey, subscribeOwnVapiKey } from "@/lib/vapi-key";
+import { getOwnVapiKey, setOwnVapiKey, subscribeOwnVapiKey } from "@/lib/vapi-key";
 import OwnVapiKeyForm from "@/components/vapi/OwnVapiKeyForm";
 import {createVapiClient} from "@/lib/actions/vapi.sdk";
 import Image from "next/image";
@@ -104,7 +104,7 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
         const described = describeVapiError(error);
         if (described.credit) {
             if (getOwnVapiKey()) {
-                setCallError("Your own Vapi account is out of credit. Top it up at dashboard.vapi.ai, or remove your key to use Mentoro's.");
+                void handleOwnKeyOutOfCredit();
             } else {
                 setCallError(null);
                 setKeyFormReason("credit");
@@ -113,6 +113,27 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
             return;
         }
         setCallError(fallback ?? described.message);
+    };
+
+    // The learner's own Vapi key ran out of credit. Paid learners switch back to
+    // Mentoro's voice minutes automatically; Basic learners are asked to upgrade.
+    const handleOwnKeyOutOfCredit = async () => {
+        try {
+            const access = await getConversationPermissionStatus();
+            if (access.allowed && access.limit === null) {
+                setOwnVapiKey(null);
+                retryAfterKeyRef.current = true;
+                setCallError(null);
+                setSavedNotice(null);
+                setHistoryNotice("Your Vapi credit ran out, so we switched you back to Mentoro's voice included in your plan. Starting your lesson…");
+                return;
+            }
+        } catch {
+            // Fall through to the upgrade message.
+        }
+        setShowKeyForm(false);
+        setNeedsSubscription(true);
+        setCallError("Your own Vapi key has run out of credit. Upgrade to Core or Pro to keep learning with unlimited lessons on Mentoro's voice.");
     };
 
     const lottieRef = useRef<LottieHandle>(null);
@@ -206,6 +227,8 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
             void vapi.stop();
             vapiRef.current = null;
         }
+        // showError only uses state setters and the stored key, so a stale copy is fine.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [companionId, ownKey]);
 
 
@@ -276,7 +299,7 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
 
     // After the learner pastes their own key, reconnect and start the lesson by itself.
     useEffect(() => {
-        if (!retryAfterKeyRef.current || !ownKey || !vapiRef.current) return;
+        if (!retryAfterKeyRef.current || !vapiRef.current) return;
         retryAfterKeyRef.current = false;
         void handleCall();
         // eslint-disable-next-line react-hooks/exhaustive-deps

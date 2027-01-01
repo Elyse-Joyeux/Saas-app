@@ -126,6 +126,7 @@ export default function OwnVapiKeyForm({ reason = "settings", onSaved }: Props) 
 
       <p className="mt-3 text-xs text-slate-400">
         Your key stays in this browser only. Mentoro never stores it on its servers, and you can remove it any time in Settings → Learning.
+        When your Vapi credit runs out, upgrade to Core or Pro to keep learning on Mentoro&apos;s voice.
       </p>
     </div>
   );
