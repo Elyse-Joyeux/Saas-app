@@ -6,6 +6,7 @@ const links = [
   { href: "/pricing", label: "Pricing" },
   { href: "/help", label: "Help" },
   { href: "/contact", label: "Contact" },
+  { href: "/feedback", label: "Feedback" },
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
 ];
@@ -23,6 +24,7 @@ export default function SiteFooter({ variant = "site" }: { variant?: "site" | "w
             <Link href="/privacy" className="hover:text-white">Privacy</Link>
             <Link href="/terms" className="hover:text-white">Terms</Link>
             <Link href="/help" className="hover:text-white">Help</Link>
+            <Link href="/feedback" className="hover:text-white">Feedback</Link>
             <span>&copy; Mentoro</span>
           </nav>
         ) : (

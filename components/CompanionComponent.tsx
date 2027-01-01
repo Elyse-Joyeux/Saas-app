@@ -2,8 +2,10 @@
 
 import type Vapi from "@vapi-ai/web";
 import * as Sentry from "@sentry/nextjs";
-import {useEffect, useRef, useState} from 'react'
-import { cn, getSubjectColor, getSubjectIcon, isLightSubject } from "@/lib/utils";
+import {useEffect, useRef, useState, useSyncExternalStore} from 'react'
+import { cn, configureAssistant, getSubjectColor, getSubjectIcon, isLightSubject } from "@/lib/utils";
+import { getOwnVapiKey, subscribeOwnVapiKey } from "@/lib/vapi-key";
+import OwnVapiKeyForm from "@/components/vapi/OwnVapiKeyForm";
 import {createVapiClient} from "@/lib/actions/vapi.sdk";
 import Image from "next/image";
 import { Repeat } from "lucide-react";
@@ -34,7 +36,7 @@ function findMessage(value: unknown, depth = 0): string | null {
     return null;
 }
 
-function describeVapiError(error: unknown): { fatal: boolean; message: string } {
+function describeVapiError(error: unknown): { fatal: boolean; message: string; credit?: boolean } {
     const type = typeof error === "object" && error && "type" in error ? String((error as { type: unknown }).type) : "";
     if (NON_FATAL_VAPI_ERRORS.test(type)) return { fatal: false, message: "" };
 
@@ -51,7 +53,7 @@ function describeVapiError(error: unknown): { fatal: boolean; message: string } 
         return { fatal: true, message: "Your microphone is being used by another app. Close it there and try again." };
     }
     if (text.includes("wallet") || text.includes("credit") || text.includes("balance") || text.includes("billing")) {
-        return { fatal: true, message: "Voice lessons are paused right now (the voice service is out of credit). Please try again later." };
+        return { fatal: true, credit: true, message: "Voice lessons are paused right now because the voice service is out of credit." };
     }
     if (text.includes("unauthorized") || text.includes("invalid key") || text.includes("401") || text.includes("403")) {
         return { fatal: true, message: "The voice service rejected the app's key. Check NEXT_PUBLIC_VAPI_WEB_TOKEN (Vapi public key) in Vercel." };
@@ -75,7 +77,11 @@ enum CallStatus {
     FINISHED = 'FINISHED',
 }
 
-const CompanionComponent = ({ companionId, subject, topic, name, userName, userImage, style, duration }: CompanionComponentProps) => {
+const CompanionComponent = ({ companionId, subject, topic, name, userName, userImage, voice, style, duration }: CompanionComponentProps) => {
+    // The learner's own Vapi public key, if they added one (kept in this browser only).
+    const ownKey = useSyncExternalStore(subscribeOwnVapiKey, getOwnVapiKey, () => null);
+    const [showKeyForm, setShowKeyForm] = useState(false);
+    const retryAfterKeyRef = useRef(false);
     const [callStatus, setCallStatus] = useState<CallStatus>(CallStatus.INACTIVE);
     const [isSpeaking, setIsSpeaking] = useState(false);
     const [isMuted, setIsMuted] = useState(false);
@@ -91,6 +97,22 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
     const messagesRef = useRef<SavedMessage[]>([]);
     const startedAtRef = useRef<number | null>(null);
 
+    // Shows a lesson error. When the voice credit ran out, offer the own-key form
+    // (or, if the learner already uses their own key, tell them it's their credit).
+    const showError = (error: unknown, fallback?: string) => {
+        const described = describeVapiError(error);
+        if (described.credit) {
+            if (getOwnVapiKey()) {
+                setCallError("Your own Vapi account is out of credit. Top it up at dashboard.vapi.ai, or remove your key to use Mentoro's.");
+            } else {
+                setCallError(null);
+                setShowKeyForm(true);
+            }
+            return;
+        }
+        setCallError(fallback ?? described.message);
+    };
+
     const lottieRef = useRef<LottieHandle>(null);
     const vapiRef = useRef<Vapi | null>(null);
 
@@ -105,7 +127,7 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
     }, [isSpeaking, lottieRef])
 
     useEffect(() => {
-        const vapi = createVapiClient();
+        const vapi = createVapiClient(ownKey);
         if (!vapi) return;
 
         vapiRef.current = vapi;
@@ -162,7 +184,7 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
             });
             if (!fatal) return;
             setCallStatus(CallStatus.INACTIVE);
-            setCallError(message);
+            showError(error, message);
         };
 
         vapi.on('call-start', onCallStart);
@@ -182,7 +204,8 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
             void vapi.stop();
             vapiRef.current = null;
         }
-    }, [companionId]);
+    }, [companionId, ownKey]);
+
 
     const toggleMicrophone = () => {
         const vapi = vapiRef.current;
@@ -200,6 +223,7 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
         }
 
         setCallError(null);
+        setShowKeyForm(false);
         setHistoryNotice(null);
         setSavedNotice(null);
         setNeedsSubscription(false);
@@ -220,7 +244,7 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
                 return;
             }
 
-            await vapi.start(assistantId, {
+            const overrides = {
                 variableValues: {
                     name,
                     subject,
@@ -228,13 +252,28 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
                     style,
                     duration: String(duration),
                 },
-            });
+            };
+            // Mentoro's saved assistant lives in Mentoro's Vapi account, so a
+            // learner's own key gets the same tutor built on the fly instead.
+            if (getOwnVapiKey()) {
+                await vapi.start(configureAssistant(voice, style), overrides);
+            } else {
+                await vapi.start(assistantId, overrides);
+            }
         } catch (error) {
             // Vapi also emits an 'error' event for this; onError has already reported it.
             setCallStatus(CallStatus.INACTIVE);
-            setCallError(describeVapiError(error).message);
+            showError(error);
         }
     }
+
+    // After the learner pastes their own key, reconnect and start the lesson by itself.
+    useEffect(() => {
+        if (!retryAfterKeyRef.current || !ownKey || !vapiRef.current) return;
+        retryAfterKeyRef.current = false;
+        void handleCall();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [ownKey]);
 
     const handleDisconnect = async () => {
         const vapi = vapiRef.current;
@@ -305,7 +344,23 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
                     >
                         End Lesson
                     </button>
-                    {callError && <p role="alert" className="text-sm text-destructive">{callError}</p>}
+                    {callError && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {callError}{" "}
+                            <Link href={`/feedback?type=bug&from=${encodeURIComponent(`/companions/${companionId}`)}`} className="whitespace-nowrap font-semibold text-cyan-300 underline">
+                                Report this problem
+                            </Link>
+                        </p>
+                    )}
+                    {showKeyForm && (
+                        <OwnVapiKeyForm
+                            reason="credit"
+                            onSaved={() => {
+                                setShowKeyForm(false);
+                                retryAfterKeyRef.current = true;
+                            }}
+                        />
+                    )}
                     {needsSubscription && (
                         <a href="/pricing" className="text-sm font-semibold text-cyan-300 underline">
                             View subscription plans

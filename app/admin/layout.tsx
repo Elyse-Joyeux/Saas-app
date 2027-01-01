@@ -21,6 +21,9 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
           <Link href="/admin/waitlist" className="btn-ghost h-10">
             Waitlist
           </Link>
+          <Link href="/admin/feedback" className="btn-ghost h-10">
+            Feedback
+          </Link>
           <Link href="/" className="btn-ghost h-10">
             Open app
           </Link>
