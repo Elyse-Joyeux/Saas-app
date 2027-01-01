@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { CreditCard, History, LineChart, LogOut, Settings, ShieldCheck, User } from "lucide-react";
+import { CreditCard, History, LineChart, LogOut, MessageSquarePlus, Settings, ShieldCheck, User } from "lucide-react";
 import { signOut } from "@/lib/actions/auth.actions";
 
 type Props = { name: string | null; email: string | null; imageUrl: string | null; isAdmin?: boolean };
@@ -38,6 +38,7 @@ export default function UserMenu({ name, email, imageUrl, isAdmin = false }: Pro
     { href: "/settings/billing", label: "Billing", icon: CreditCard },
     { href: "/history", label: "Lesson history", icon: History },
     { href: "/progress", label: "Progress", icon: LineChart },
+    { href: "/feedback", label: "Send feedback", icon: MessageSquarePlus },
   ];
   if (isAdmin) items.unshift({ href: "/admin/waitlist", label: "Admin dashboard", icon: ShieldCheck });
 

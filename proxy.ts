@@ -19,6 +19,7 @@ const openDuringWaitlist = [
   "/pricing",
   "/help",
   "/contact",
+  "/feedback",
   "/admin",
   "/api/health",
   "/api/waitlist",

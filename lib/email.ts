@@ -187,3 +187,47 @@ export async function sendContactMessage(details: { name: string; email: string;
   });
   return { sent: true as const };
 }
+
+// Tells the team about new feedback. Best effort: the feedback is already saved.
+export async function sendFeedbackAlert(details: {
+  kind: string;
+  title: string;
+  message: string;
+  email: string | null;
+  name: string | null;
+  rating: number | null;
+  pageUrl: string | null;
+  plan: string | null;
+  userId: string | null;
+}) {
+  const transport = getTransporter();
+  if (!transport) return { sent: false as const, reason: "not-configured" as const };
+  const to = process.env.SUPPORT_EMAIL || process.env.ADMIN_EMAILS?.split(",")[0]?.trim() || process.env.SMTP_USER;
+  if (!to) return { sent: false as const, reason: "not-configured" as const };
+  const from = process.env.EMAIL_FROM || `${siteName} <${process.env.SMTP_USER}>`;
+  const label = details.kind === "bug" ? "Bug report" : details.kind === "feature" ? "Feature request" : details.kind === "improvement" ? "Improvement" : details.kind === "praise" ? "Praise" : "Feedback";
+  const who = details.email ? `${details.name ?? ""} <${details.email}>`.trim() : "Anonymous";
+  const meta = [
+    `From: ${who}`,
+    `Plan: ${details.plan ?? "none"} · User: ${details.userId ?? "signed out"}`,
+    details.rating ? `Rating: ${details.rating}/5` : null,
+    details.pageUrl ? `Page: ${details.pageUrl}` : null,
+  ].filter(Boolean) as string[];
+
+  await transport.sendMail({
+    from,
+    to,
+    replyTo: details.email ? `${(details.name ?? "").replace(/[<>"]/g, "")} <${details.email}>` : undefined,
+    subject: `${siteName} ${label}: ${details.title}`.slice(0, 180),
+    priority: details.kind === "bug" ? "high" : "normal",
+    text: `${meta.join("\n")}\n\n${details.title}\n\n${details.message}\n\nInbox: ${siteUrl}/admin/feedback`,
+    html: shell(
+      `<p style="margin:0 0 8px;font-size:13px;color:#00e3fd;text-transform:uppercase;letter-spacing:.05em">${escapeHtml(label)}</p>
+       <p style="margin:0 0 12px;font-size:18px"><strong>${escapeHtml(details.title)}</strong></p>
+       ${meta.map((m) => `<p style="margin:0 0 4px;font-size:13px;color:#94a3b8">${escapeHtml(m)}</p>`).join("")}
+       <p style="margin:16px 0;font-size:15px;line-height:1.6;white-space:pre-wrap">${escapeHtml(details.message)}</p>
+       <p style="margin:0"><a href="${siteUrl}/admin/feedback" style="color:#00e3fd">Open the feedback inbox</a></p>`,
+    ),
+  });
+  return { sent: true as const };
+}

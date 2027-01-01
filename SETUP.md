@@ -166,3 +166,8 @@ What each plan unlocks (from the learner's active Polar subscription):
 - [ ] `NEXT_PUBLIC_WAITLIST_MODE=false` and redeploy (or `WAITLIST_AUTO_OPEN=true` set in advance)
 - [ ] Export the list from `/admin/waitlist` and send the launch email
 - [ ] Mark invited people's `status` as `invited` in Supabase
+
+## Feedback inbox and own voice keys
+
+- Run `supabase/migrations/20270101090000_feedback.sql` in the Supabase SQL editor. Learners send bug reports and ideas at `/feedback`; admins read and triage them at `/admin/feedback`. New reports are emailed to `SUPPORT_EMAIL` (or the first `ADMIN_EMAILS` address).
+- When Mentoro's Vapi credit runs out, lessons offer learners the option to paste their own Vapi **public** key (also in Settings → Learning → Voice service). The key is stored only in the learner's browser, and lessons then use an on-the-fly tutor assistant on their account.

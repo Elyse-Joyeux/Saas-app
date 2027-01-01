@@ -43,6 +43,7 @@ export default function HelpPage() {
         <h2 className="text-2xl font-bold">Still need help?</h2>
         <p className="text-slate-300">Send us a message and we&apos;ll get back to you.</p>
         <Link href="/contact" className="btn-primary">Contact support</Link>
+        <Link href="/feedback" className="btn-ghost">Report a bug or share an idea</Link>
       </section>
     </main>
     <SiteFooter />

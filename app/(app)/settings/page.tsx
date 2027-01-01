@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { CreditCard } from "lucide-react";
 import PreferencesForm from "@/components/settings/PreferencesForm";
+import OwnVapiKeyForm from "@/components/vapi/OwnVapiKeyForm";
 import { getPreferences } from "@/lib/actions/preferences.actions";
 import { getEntitlements } from "@/lib/entitlements";
 
@@ -31,6 +32,10 @@ async function LearningSettings() {
         </div>
       </section>
       <PreferencesForm initial={prefs} available={available} canUseReminders={ent.reminders} />
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-semibold">Voice service</h2>
+        <OwnVapiKeyForm />
+      </section>
     </>
   );
 }

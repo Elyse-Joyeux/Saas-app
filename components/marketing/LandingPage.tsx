@@ -94,7 +94,7 @@ export default function LandingPage() {
           <SessionPreview />
         </section>
 
-        <section className="mx-auto max-w-[1280px] px-5 py-10 sm:px-8 lg:px-12">
+        <section className="mx-auto max-w-[1400px] px-5 py-10 sm:px-8 lg:px-10">
           <div className="mb-10 text-center">
             <h2 className="text-3xl font-bold text-white sm:text-5xl">Choose Your Learning Journey</h2>
             <p className="mx-auto mt-3 max-w-2xl text-slate-400">
