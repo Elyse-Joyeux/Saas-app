@@ -114,7 +114,7 @@ Test everything in the **sandbox** first (<https://sandbox.polar.sh>, separate a
    - Core Learner, monthly, $30
    - Core Learner, yearly, $315
    - Pro Companion, monthly, $58.50
-   - Pro Companion, yearly, $688.30
+   - Pro Companion, yearly, $595.80 ($49.65/mo)
 
    Prices shown on the site come from `lib/plans.ts`; keep them the same as in Polar.
 
