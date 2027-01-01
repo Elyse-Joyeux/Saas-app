@@ -199,6 +199,7 @@ export async function sendFeedbackAlert(details: {
   pageUrl: string | null;
   plan: string | null;
   userId: string | null;
+  screenshot?: { content: Buffer; filename: string; contentType: string } | null;
 }) {
   const transport = getTransporter();
   if (!transport) return { sent: false as const, reason: "not-configured" as const };
@@ -212,6 +213,7 @@ export async function sendFeedbackAlert(details: {
     `Plan: ${details.plan ?? "none"} · User: ${details.userId ?? "signed out"}`,
     details.rating ? `Rating: ${details.rating}/5` : null,
     details.pageUrl ? `Page: ${details.pageUrl}` : null,
+    details.screenshot ? "Screenshot attached" : null,
   ].filter(Boolean) as string[];
 
   await transport.sendMail({
@@ -220,6 +222,7 @@ export async function sendFeedbackAlert(details: {
     replyTo: details.email ? `${(details.name ?? "").replace(/[<>"]/g, "")} <${details.email}>` : undefined,
     subject: `${siteName} ${label}: ${details.title}`.slice(0, 180),
     priority: details.kind === "bug" ? "high" : "normal",
+    attachments: details.screenshot ? [details.screenshot] : undefined,
     text: `${meta.join("\n")}\n\n${details.title}\n\n${details.message}\n\nInbox: ${siteUrl}/admin/feedback`,
     html: shell(
       `<p style="margin:0 0 8px;font-size:13px;color:#00e3fd;text-transform:uppercase;letter-spacing:.05em">${escapeHtml(label)}</p>

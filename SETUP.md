@@ -171,3 +171,4 @@ What each plan unlocks (from the learner's active Polar subscription):
 
 - Run `supabase/migrations/20270101090000_feedback.sql` in the Supabase SQL editor. Learners send bug reports and ideas at `/feedback`; admins read and triage them at `/admin/feedback`. New reports are emailed to `SUPPORT_EMAIL` (or the first `ADMIN_EMAILS` address).
 - When Mentoro's Vapi credit runs out, lessons offer learners the option to paste their own Vapi **public** key (also in Settings → Learning → Voice service). The key is stored only in the learner's browser, and lessons then use an on-the-fly tutor assistant on their account.
+- Also run `20270101100000_own_voice_key.sql` (lessons on a learner's own key don't count toward the Basic limit) and `20270101101000_feedback_screenshots.sql` (private `feedback-screenshots` Storage bucket for bug report screenshots).

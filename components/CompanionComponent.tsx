@@ -81,6 +81,7 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
     // The learner's own Vapi public key, if they added one (kept in this browser only).
     const ownKey = useSyncExternalStore(subscribeOwnVapiKey, getOwnVapiKey, () => null);
     const [showKeyForm, setShowKeyForm] = useState(false);
+    const [keyFormReason, setKeyFormReason] = useState<"credit" | "limit">("credit");
     const retryAfterKeyRef = useRef(false);
     const [callStatus, setCallStatus] = useState<CallStatus>(CallStatus.INACTIVE);
     const [isSpeaking, setIsSpeaking] = useState(false);
@@ -106,6 +107,7 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
                 setCallError("Your own Vapi account is out of credit. Top it up at dashboard.vapi.ai, or remove your key to use Mentoro's.");
             } else {
                 setCallError(null);
+                setKeyFormReason("credit");
                 setShowKeyForm(true);
             }
             return;
@@ -146,7 +148,7 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
             }));
             const durationSeconds = startedAtRef.current ? (Date.now() - startedAtRef.current) / 1000 : 0;
             startedAtRef.current = null;
-            void saveLesson({ companionId, transcript, durationSeconds })
+            void saveLesson({ companionId, transcript, durationSeconds, ownVoiceKey: Boolean(getOwnVapiKey()) })
                 .then((result) => {
                     if (result.saved) {
                         setSavedNotice(
@@ -230,10 +232,15 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
         setCallStatus(CallStatus.CONNECTING)
 
         try {
-            const access = await getConversationPermissionStatus();
+            const access = await getConversationPermissionStatus({ ownVoiceKey: Boolean(getOwnVapiKey()) });
             if (!access.allowed) {
                 setCallStatus(CallStatus.INACTIVE);
                 setNeedsSubscription(access.reason === "limit");
+                if (access.reason === "limit") {
+                    // Offer the own-key route too: lessons on your own key are unlimited.
+                    setKeyFormReason("limit");
+                    setShowKeyForm(true);
+                }
                 setCallError(
                     access.reason === "limit"
                         ? "You have used all 20 conversations included in your Basic plan this month."
@@ -354,7 +361,7 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
                     )}
                     {showKeyForm && (
                         <OwnVapiKeyForm
-                            reason="credit"
+                            reason={keyFormReason}
                             onSaved={() => {
                                 setShowKeyForm(false);
                                 retryAfterKeyRef.current = true;
@@ -363,7 +370,7 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
                     )}
                     {needsSubscription && (
                         <a href="/pricing" className="text-sm font-semibold text-cyan-300 underline">
-                            View subscription plans
+                            {showKeyForm ? "Or upgrade for unlimited lessons" : "View subscription plans"}
                         </a>
                     )}
                     {historyNotice && <p role="status" className="text-sm text-muted-foreground">{historyNotice}</p>}

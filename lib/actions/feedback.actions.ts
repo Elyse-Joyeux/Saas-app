@@ -25,6 +25,20 @@ const schema = z.object({
 
 export type FeedbackState = { ok: boolean; message: string } | null;
 
+const SCREENSHOT_BUCKET = "feedback-screenshots";
+const MAX_SCREENSHOT_BYTES = 3 * 1024 * 1024;
+
+// Checks the file really is a JPEG, PNG or WebP image (by its first bytes).
+function imageType(bytes: Uint8Array): { mime: string; ext: string } | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { mime: "image/jpeg", ext: "jpg" };
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return { mime: "image/png", ext: "png" };
+  if (
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+  ) return { mime: "image/webp", ext: "webp" };
+  return null;
+}
+
 // Per-instance limit: 8 reports per IP per hour.
 const hits = new Map<string, number[]>();
 
@@ -48,6 +62,18 @@ export async function submitFeedback(_prev: FeedbackState, form: FormData): Prom
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the form." };
   const data = parsed.data;
   if (data.company) return { ok: true, message: "Thanks for the feedback!" };
+
+  // Optional screenshot (bug reports only).
+  const file = form.get("screenshot");
+  let screenshot: { bytes: Uint8Array; mime: string; ext: string } | null = null;
+  if (file instanceof File && file.size > 0) {
+    if (data.kind !== "bug") return { ok: false, message: "Screenshots can only be added to bug reports." };
+    if (file.size > MAX_SCREENSHOT_BYTES) return { ok: false, message: "That screenshot is too large. Please use an image under 3 MB." };
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const type = imageType(bytes);
+    if (!type) return { ok: false, message: "The screenshot must be a PNG, JPG or WebP image." };
+    screenshot = { bytes, ...type };
+  }
 
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
@@ -73,8 +99,21 @@ export async function submitFeedback(_prev: FeedbackState, form: FormData): Prom
 
   const supabase = getSupabaseAdmin();
   let saved = false;
+  let screenshotPath: string | null = null;
+  if (supabase && screenshot) {
+    const path = `${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID()}.${screenshot.ext}`;
+    const { error } = await supabase.storage
+      .from(SCREENSHOT_BUCKET)
+      .upload(path, screenshot.bytes, { contentType: screenshot.mime, upsert: false });
+    if (error) Sentry.captureException(new Error(`feedback screenshot upload failed: ${error.message}`));
+    else screenshotPath = path;
+  }
   if (supabase) {
-    const { error } = await supabase.from("feedback").insert(row);
+    let { error } = await supabase.from("feedback").insert({ ...row, screenshot_path: screenshotPath });
+    // Before the screenshot migration runs, save the report without it.
+    if (error && (error.code === "42703" || error.code === "PGRST204")) {
+      ({ error } = await supabase.from("feedback").insert(row));
+    }
     if (error) Sentry.captureException(new Error(`feedback insert failed: ${error.message}`));
     else saved = true;
   }
@@ -89,6 +128,7 @@ export async function submitFeedback(_prev: FeedbackState, form: FormData): Prom
     pageUrl: row.page_url,
     plan: row.plan,
     userId: row.user_id,
+    screenshot: screenshot ? { content: Buffer.from(screenshot.bytes), filename: `screenshot.${screenshot.ext}`, contentType: screenshot.mime } : null,
   };
 
   if (!saved) {

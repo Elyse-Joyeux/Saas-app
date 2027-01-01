@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Bug, CheckCircle2, Heart, Lightbulb, MessageSquare, Sparkles, Star } from "lucide-react";
+import { useActionState, useEffect, useState } from "react";
+import { Bug, CheckCircle2, Heart, ImagePlus, Lightbulb, MessageSquare, Sparkles, Star, X } from "lucide-react";
 import { submitFeedback, type FeedbackState } from "@/lib/actions/feedback.actions";
 import { FEEDBACK_KIND_LABELS, FEEDBACK_KINDS, type FeedbackKind } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
@@ -26,10 +26,71 @@ const PROMPTS: Record<FeedbackKind, { title: string; message: string }> = {
 
 type Props = { signedIn: boolean; defaultKind?: FeedbackKind; pageUrl?: string };
 
+const MAX_INPUT_BYTES = 15 * 1024 * 1024;
+const TARGET_BYTES = 1.5 * 1024 * 1024;
+
+// Shrinks a screenshot in the browser (max 1920px wide, JPEG) so uploads stay small.
+async function compressImage(file: File): Promise<File> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1920 / bitmap.width);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  for (const quality of [0.85, 0.7, 0.55, 0.4]) {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    if (blob && (blob.size <= TARGET_BYTES || quality === 0.4)) {
+      return new File([blob], "screenshot.jpg", { type: "image/jpeg" });
+    }
+  }
+  return file;
+}
+
 export default function FeedbackForm({ signedIn, defaultKind = "bug", pageUrl = "" }: Props) {
   const [state, action, pending] = useActionState<FeedbackState, FormData>(submitFeedback, null);
   const [kind, setKind] = useState<FeedbackKind>(defaultKind);
   const [rating, setRating] = useState(0);
+  const [shot, setShot] = useState<File | null>(null);
+  const [shotUrl, setShotUrl] = useState<string | null>(null);
+  const [shotError, setShotError] = useState<string | null>(null);
+  const [shotBusy, setShotBusy] = useState(false);
+
+  useEffect(() => () => { if (shotUrl) URL.revokeObjectURL(shotUrl); }, [shotUrl]);
+
+  const pickScreenshot = async (file: File | undefined) => {
+    setShotError(null);
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setShotError("Choose a PNG, JPG or WebP image.");
+      return;
+    }
+    if (file.size > MAX_INPUT_BYTES) {
+      setShotError("That image is too large (over 15 MB).");
+      return;
+    }
+    setShotBusy(true);
+    try {
+      const small = await compressImage(file);
+      setShot(small);
+      setShotUrl(URL.createObjectURL(small));
+    } catch {
+      setShotError("We couldn't read that image. Try another screenshot.");
+    } finally {
+      setShotBusy(false);
+    }
+  };
+
+  const clearScreenshot = () => {
+    setShot(null);
+    setShotUrl(null);
+  };
+
+  // Add the compressed screenshot (bug reports only) before sending.
+  const submit = (formData: FormData) => {
+    if (shot && kind === "bug") formData.set("screenshot", shot);
+    return action(formData);
+  };
 
   if (state?.ok) {
     return (
@@ -43,7 +104,7 @@ export default function FeedbackForm({ signedIn, defaultKind = "bug", pageUrl = 
   }
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={submit} className="flex flex-col gap-5">
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm">What would you like to share?</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -84,6 +145,42 @@ export default function FeedbackForm({ signedIn, defaultKind = "bug", pageUrl = 
         />
       </label>
 
+      {kind === "bug" && (
+        <div className="flex flex-col gap-1.5 text-sm">
+          <span>Screenshot <span className="text-slate-500">(optional)</span></span>
+          {shotUrl ? (
+            <div className="relative w-fit">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={shotUrl} alt="Screenshot preview" className="max-h-48 rounded-[0.8rem] border border-white/10" />
+              <button
+                type="button"
+                onClick={clearScreenshot}
+                aria-label="Remove screenshot"
+                className="absolute top-2 right-2 rounded-full bg-black/70 p-1 text-white hover:bg-black"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <label className="flex cursor-pointer items-center gap-3 rounded-[0.8rem] border border-dashed border-white/20 px-4 py-4 text-slate-300 hover:border-cyan-300/50">
+              <ImagePlus className="size-5 text-cyan-300" aria-hidden="true" />
+              <span>{shotBusy ? "Preparing image…" : "Add a screenshot of the problem (PNG, JPG or WebP)"}</span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                disabled={shotBusy}
+                onChange={(e) => {
+                  void pickScreenshot(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          )}
+          {shotError && <p role="alert" className="text-xs text-red-300">{shotError}</p>}
+        </div>
+      )}
+
       <div className="flex flex-col gap-1.5 text-sm">
         <span id="rating-label">How is Mentoro so far? <span className="text-slate-500">(optional)</span></span>
         <div className="flex gap-1" role="radiogroup" aria-labelledby="rating-label">
@@ -123,7 +220,7 @@ export default function FeedbackForm({ signedIn, defaultKind = "bug", pageUrl = 
       </div>
 
       {state && !state.ok && <p role="alert" className="text-sm text-red-300">{state.message}</p>}
-      <button type="submit" className="btn-primary h-11" disabled={pending}>{pending ? "Sending…" : "Send feedback"}</button>
+      <button type="submit" className="btn-primary h-11" disabled={pending || shotBusy}>{pending ? "Sending…" : "Send feedback"}</button>
     </form>
   );
 }
