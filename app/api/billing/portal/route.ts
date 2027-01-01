@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser } from "@/lib/auth";
 import { getPolar } from "@/lib/billing";
@@ -15,7 +16,9 @@ export async function GET(request: NextRequest) {
       return_url: `${origin}/api/billing/refresh?next=/settings/billing`,
     });
     return NextResponse.redirect(session.customer_portal_url, 303);
-  } catch {
+  } catch (error) {
+    // Usually a Polar token without the needed scopes, or a sandbox/production mix-up.
+    Sentry.captureException(error, { tags: { area: "billing" } });
     // No Polar customer yet (never subscribed).
     return NextResponse.redirect(new URL("/settings/billing?portal=none", origin));
   }

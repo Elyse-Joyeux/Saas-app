@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser } from "@/lib/auth";
 import { getBilling, getPolar, getProductId } from "@/lib/billing";
@@ -37,7 +38,9 @@ export async function GET(request: NextRequest) {
       metadata: { plan, interval },
     });
     return NextResponse.redirect(checkout.url, 303);
-  } catch {
+  } catch (error) {
+    // Usually a Polar token without the needed scopes, or a sandbox/production mix-up.
+    Sentry.captureException(error, { tags: { area: "billing" } });
     return NextResponse.redirect(new URL("/pricing?billing=error", origin));
   }
 }
