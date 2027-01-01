@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSupabaseClient } from "@/lib/supabase";
 import { siteUrl } from "@/lib/site";
+import { isAdminEmail } from "@/lib/admin";
+import { isWaitlistGateActive } from "@/lib/launch";
 
 export type AuthState = { ok: boolean; message: string; email?: string; firstName?: string; lastName?: string } | null;
 
@@ -28,6 +30,8 @@ function friendly(message: string) {
   if (m.includes("already registered") || m.includes("already been registered")) return "An account with this email already exists. Sign in instead.";
   if (m.includes("rate limit") || m.includes("too many")) return "Too many attempts. Please wait a minute and try again.";
   if (m.includes("password should be") || m.includes("weak")) return "Choose a stronger password (at least 8 characters, with letters and numbers).";
+  if (m.includes("sending") && m.includes("email")) return "We couldn't send the email right now. Please try again in a few minutes, or contact support if it keeps happening.";
+  if (m.includes("signups not allowed") || m.includes("signup is disabled")) return "New sign-ups are closed until launch. Join the waitlist to get early access.";
   return message;
 }
 
@@ -77,6 +81,11 @@ export async function signUpWithPassword(_: AuthState, form: FormData): Promise<
   const { firstName, lastName, ...creds } = parsed.data;
   const next = safeNext(form.get("next"), "/companions");
 
+  // Before launch only the team (ADMIN_EMAILS) can create accounts.
+  if (isWaitlistGateActive() && !isAdminEmail(creds.email)) {
+    return { ok: false, message: "Sign-ups open at launch. Join the waitlist and we'll email you as soon as Mentoro opens.", ...keep };
+  }
+
   const supabase = await createSupabaseClient();
   const { data, error } = await supabase.auth.signUp({
     ...creds,
@@ -113,7 +122,7 @@ export async function requestPasswordReset(_: AuthState, form: FormData): Promis
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
     redirectTo: `${await origin()}/auth/callback?next=/reset-password`,
   });
-  if (error && /rate limit|too many/i.test(error.message)) return { ok: false, message: friendly(error.message) };
+  if (error && /rate limit|too many|sending/i.test(error.message)) return { ok: false, message: friendly(error.message) };
   // Same answer whether or not the account exists.
   return { ok: true, message: `If an account exists for ${parsed.data}, you'll get an email with a reset link.` };
 }

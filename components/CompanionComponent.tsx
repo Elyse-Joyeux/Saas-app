@@ -15,6 +15,59 @@ import {getConversationPermissionStatus} from "@/lib/actions/companion.actions";
 
 const assistantId = process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID || "f844b2b0-edc2-4e54-9b3b-bbb62e4ce943";
 
+
+// Vapi emits many error shapes. Some are harmless (audio effects failed, the
+// call keeps going); the rest end the call. Turn them into a clear message.
+const NON_FATAL_VAPI_ERRORS = /^(audio-processing|audio-observer)/;
+
+function findMessage(value: unknown, depth = 0): string | null {
+    if (depth > 4 || value == null) return null;
+    if (typeof value === "string") return value.trim() || null;
+    if (Array.isArray(value)) return value.map((v) => findMessage(v, depth + 1)).filter(Boolean).join(", ") || null;
+    if (typeof value === "object") {
+        const obj = value as Record<string, unknown>;
+        for (const key of ["message", "errorMsg", "error", "msg", "reason"]) {
+            const found = findMessage(obj[key], depth + 1);
+            if (found) return found;
+        }
+    }
+    return null;
+}
+
+function describeVapiError(error: unknown): { fatal: boolean; message: string } {
+    const type = typeof error === "object" && error && "type" in error ? String((error as { type: unknown }).type) : "";
+    if (NON_FATAL_VAPI_ERRORS.test(type)) return { fatal: false, message: "" };
+
+    const raw = findMessage(error) ?? "";
+    const text = `${type} ${raw}`.toLowerCase();
+
+    if (text.includes("notallowederror") || text.includes("permission denied") || text.includes("permission dismissed")) {
+        return { fatal: true, message: "Mentoro needs your microphone. Allow microphone access in your browser (the icon in the address bar), then try again." };
+    }
+    if (text.includes("notfounderror") || text.includes("requested device not found")) {
+        return { fatal: true, message: "No microphone was found. Connect a microphone or headset and try again." };
+    }
+    if (text.includes("notreadableerror") || text.includes("could not start audio source")) {
+        return { fatal: true, message: "Your microphone is being used by another app. Close it there and try again." };
+    }
+    if (text.includes("wallet") || text.includes("credit") || text.includes("balance") || text.includes("billing")) {
+        return { fatal: true, message: "Voice lessons are paused right now (the voice service is out of credit). Please try again later." };
+    }
+    if (text.includes("unauthorized") || text.includes("invalid key") || text.includes("401") || text.includes("403")) {
+        return { fatal: true, message: "The voice service rejected the app's key. Check NEXT_PUBLIC_VAPI_WEB_TOKEN (Vapi public key) in Vercel." };
+    }
+    if (text.includes("assistant") && (text.includes("not found") || text.includes("404"))) {
+        return { fatal: true, message: "The voice assistant was not found. Check NEXT_PUBLIC_VAPI_ASSISTANT_ID in Vercel." };
+    }
+    if (text.includes("meeting has ended") || text.includes("ejected")) {
+        return { fatal: true, message: "The lesson ended unexpectedly. Please start it again." };
+    }
+    if (type.startsWith("daily") || text.includes("network") || text.includes("failed to fetch") || text.includes("websocket")) {
+        return { fatal: true, message: "Could not reach the voice service. Check your internet connection, turn off any VPN or firewall that blocks calls, and try again." };
+    }
+    return { fatal: true, message: raw ? `Vapi could not connect to the lesson: ${raw}` : "Vapi could not connect to the lesson. Please try again." };
+}
+
 enum CallStatus {
     INACTIVE = 'INACTIVE',
     CONNECTING = 'CONNECTING',
@@ -103,9 +156,13 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
         const onSpeechEnd = () => setIsSpeaking(false);
 
         const onError = (error: unknown) => {
+            const { fatal, message } = describeVapiError(error);
+            Sentry.captureException(error instanceof Error ? error : new Error(`Vapi: ${JSON.stringify(error)}`), {
+                level: fatal ? "error" : "warning",
+            });
+            if (!fatal) return;
             setCallStatus(CallStatus.INACTIVE);
-            Sentry.captureException(error);
-            setCallError(error instanceof Error ? error.message : "Vapi could not connect to the lesson.");
+            setCallError(message);
         };
 
         vapi.on('call-start', onCallStart);
@@ -137,7 +194,10 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
 
     const handleCall = async () => {
         const vapi = vapiRef.current;
-        if (!vapi) return;
+        if (!vapi) {
+            setCallError("Voice lessons are not set up yet: NEXT_PUBLIC_VAPI_WEB_TOKEN is missing.");
+            return;
+        }
 
         setCallError(null);
         setHistoryNotice(null);
@@ -170,9 +230,9 @@ const CompanionComponent = ({ companionId, subject, topic, name, userName, userI
                 },
             });
         } catch (error) {
+            // Vapi also emits an 'error' event for this; onError has already reported it.
             setCallStatus(CallStatus.INACTIVE);
-            Sentry.captureException(error);
-            setCallError(error instanceof Error ? error.message : "Vapi could not connect to the lesson.");
+            setCallError(describeVapiError(error).message);
         }
     }
 
