@@ -53,7 +53,7 @@ export default function PlanCards({
         ))}
       </div>
 
-      <div className="grid w-full items-stretch gap-5 lg:grid-cols-3">
+      <div className="flex w-full flex-wrap items-stretch justify-center gap-5">
         {plans.map((plan, index) => {
           const featured = plan.slug === featuredSlug;
           const Icon = icons[index % icons.length];
@@ -62,7 +62,7 @@ export default function PlanCards({
           const href = ctaOverride?.href ?? (free ? (currentPlan ? "/companions" : "/sign-up") : `/api/billing/checkout?plan=${plan.slug}&interval=${annual ? "year" : "month"}`);
           const label = ctaOverride?.label ?? (current ? "Current plan" : free ? (currentPlan ? "Start learning" : "Get Started Free") : `Upgrade to ${plan.name.split(" ")[0]}`);
           return (
-            <article key={plan.slug} className={cn("plan-card", featured && "plan-card-featured")}>
+            <article key={plan.slug} className={cn("plan-card h-auto min-w-0 max-w-[460px] flex-[1_1_320px]", featured && "plan-card-featured")}>
               <div className="mb-6 flex flex-col items-center text-center">
                 {featured ? <span className="cta-badge mb-3">Most popular!</span> : null}
                 <span

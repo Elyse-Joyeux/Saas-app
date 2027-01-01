@@ -33,7 +33,7 @@ function Cell({ value }: { value: string | boolean }) {
 export default function PricingPage() {
   return (
     <>
-    <main className="flex w-full flex-col gap-14">
+    <main className="flex w-full max-w-[1400px] flex-col gap-14 lg:px-10">
       <section className="mx-auto max-w-3xl text-center">
         <h1 className="text-4xl sm:text-5xl">Choose your learning journey</h1>
         <p className="mt-3 text-slate-400">Start free, upgrade anytime. Every plan includes real-time voice tutors in every subject.</p>
