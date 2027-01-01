@@ -12,7 +12,7 @@ const MISSING_COLUMN = new Set(["42703", "PGRST204"]);
 
 // Saves a finished lesson. The transcript is kept when the plan allows it
 // (Core and Pro: always; Basic: the most recent few).
-export async function saveLesson(input: { companionId: string; transcript: TranscriptLine[]; durationSeconds: number }) {
+export async function saveLesson(input: { companionId: string; transcript: TranscriptLine[]; durationSeconds: number; ownVoiceKey?: boolean }) {
   const ent = await getEntitlements();
   if (!ent.userId) throw new Error("Sign in to save lesson history.");
   if (!UUID.test(input.companionId)) throw new Error("This lesson has an invalid companion ID.");
@@ -45,6 +45,7 @@ export async function saveLesson(input: { companionId: string; transcript: Trans
     transcript: keepTranscript ? transcript : null,
     duration_seconds: durationSeconds,
     message_count: transcript.length,
+    own_voice_key: input.ownVoiceKey === true,
   });
 
   // Database not migrated yet: save the lesson without the new columns.

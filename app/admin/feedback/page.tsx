@@ -30,6 +30,7 @@ type Row = {
   page_url: string | null;
   plan: string | null;
   status: FeedbackStatus;
+  screenshot_path?: string | null;
 };
 
 const ICONS: Record<FeedbackKind, typeof Bug> = { bug: Bug, improvement: Sparkles, feature: Lightbulb, praise: Heart, other: MessageSquare };
@@ -72,18 +73,21 @@ async function Inbox({ searchParams }: { searchParams: SearchParams }) {
     );
   }
 
-  let query = supabase
-    .from("feedback")
-    .select("id, created_at, email, name, kind, title, message, rating, page_url, plan, status")
-    .order("created_at", { ascending: false })
-    .limit(200);
-  if (kind) query = query.eq("kind", kind);
-  if (status) query = query.eq("status", status);
+  const baseColumns = "id, created_at, email, name, kind, title, message, rating, page_url, plan, status";
+  const list = (columns: string) => {
+    let query = supabase.from("feedback").select(columns).order("created_at", { ascending: false }).limit(200);
+    if (kind) query = query.eq("kind", kind);
+    if (status) query = query.eq("status", status);
+    return query;
+  };
 
-  const [{ data, error }, counts] = await Promise.all([
-    query,
+  const [first, counts] = await Promise.all([
+    list(`${baseColumns}, screenshot_path`),
     supabase.from("feedback").select("kind, status, rating"),
   ]);
+  let { data, error } = first;
+  // Screenshot migration not run yet: list without screenshots.
+  if (error && (error.code === "42703" || error.code === "PGRST204")) ({ data, error } = await list(baseColumns));
 
   if (error) {
     return (
@@ -104,7 +108,15 @@ async function Inbox({ searchParams }: { searchParams: SearchParams }) {
   const bugs = all.filter((r) => r.kind === "bug" && r.status !== "done" && r.status !== "wont_fix").length;
   const ratings = all.map((r) => r.rating).filter((r): r is number => typeof r === "number");
   const avg = ratings.length ? (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1) : "—";
-  const rows = (data ?? []) as Row[];
+  const rows = (data ?? []) as unknown as Row[];
+
+  // Short-lived links to private screenshots (1 hour).
+  const paths = rows.map((r) => r.screenshot_path).filter((p): p is string => Boolean(p));
+  const shots = new Map<string, string>();
+  if (paths.length) {
+    const { data: signed } = await supabase.storage.from("feedback-screenshots").createSignedUrls(paths, 3600);
+    for (const s of signed ?? []) if (s.path && s.signedUrl) shots.set(s.path, s.signedUrl);
+  }
 
   return (
     <main className="gap-6">
@@ -176,6 +188,12 @@ async function Inbox({ searchParams }: { searchParams: SearchParams }) {
                   </form>
                 </div>
                 <p className="whitespace-pre-wrap text-sm text-slate-200">{r.message}</p>
+                {r.screenshot_path && shots.get(r.screenshot_path) && (
+                  <a href={shots.get(r.screenshot_path)} target="_blank" rel="noopener noreferrer" className="w-fit">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={shots.get(r.screenshot_path)} alt={`Screenshot for ${r.title}`} className="max-h-56 rounded-[0.8rem] border border-white/10" />
+                  </a>
+                )}
                 <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
                   {r.rating ? (
                     <span className="inline-flex items-center gap-1"><Star className="size-3.5 fill-cyan-300 text-cyan-300" aria-hidden="true" /> {r.rating}/5</span>

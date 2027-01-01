@@ -243,12 +243,14 @@ export async function getCompanionPermissionStatus() {
   };
 }
 
-export async function getConversationPermissionStatus() {
+// ownVoiceKey: the learner runs this lesson on their own Vapi key (they pay for
+// the voice minutes), so the Basic monthly limit doesn't apply.
+export async function getConversationPermissionStatus(options: { ownVoiceKey?: boolean } = {}) {
   const ent = await getEntitlements();
   if (!ent.userId) {
     return { allowed: false, limit: 0, count: 0, remaining: 0, reason: "sign-in" as const };
   }
-  if (ent.unlimitedConversations) {
+  if (ent.unlimitedConversations || options.ownVoiceKey === true) {
     return { allowed: true, limit: null, count: 0, remaining: null, reason: null };
   }
 
@@ -256,11 +258,19 @@ export async function getConversationPermissionStatus() {
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
   const supabase = await createSupabaseClient();
-  const { count, error } = await supabase
-    .from("session_history")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", ent.userId)
-    .gte("created_at", monthStart);
+  const countLessons = (excludeOwnKey: boolean) => {
+    let q = supabase
+      .from("session_history")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", ent.userId!)
+      .gte("created_at", monthStart);
+    // Lessons on the learner's own voice key don't use up the Basic allowance.
+    if (excludeOwnKey) q = q.eq("own_voice_key", false);
+    return q;
+  };
+  let { count, error } = await countLessons(true);
+  // Before the own_voice_key migration runs, count every lesson.
+  if (error && (error.code === "42703" || error.code === "PGRST204")) ({ count, error } = await countLessons(false));
 
   if (error) {
     if (error.code === "PGRST205") {
